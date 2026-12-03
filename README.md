@@ -9,9 +9,8 @@ Part of the Skylight for Home Assistant ecosystem:
 
 | Repo | Role |
 |---|---|
-| [MegaTheLEGEND/skylight_calendar](https://github.com/MegaTheLEGEND/skylight_calendar) | upstream integration |
-| [devinslick/skylight_hass](https://github.com/devinslick/skylight_hass) | integration (HACS) |
-| **devinslick/skylight-api** | this client library |
+| [MegaTheLEGEND/skylight_calendar](https://github.com/MegaTheLEGEND/skylight_calendar) | The Home Assistant integration, published through the Home Assistant Marketplace / HACS. Its attempt to join Home Assistant core ([home-assistant/core#184596](https://github.com/home-assistant/core/pull/184596)) closed when core stopped accepting new integrations; the fixes from that work were merged back into this repo. |
+| **devinslick/skylight-api** | This async client library. It was written for the core-integration PR; the published integration currently ships its own embedded client. |
 
 ## Installation
 
