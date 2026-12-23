@@ -5,6 +5,67 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-23
+
+Synced with the upstream integration (MegaTheLEGEND/skylight_calendar) through
+v3.5.1: every wire-shape correction and hardening fix learned from live probes
+since the 0.1.0 extraction is carried here.
+
+### Added
+
+- Password sign-in without a browser (`skylight_api.password_login`): the
+  hosted sign-in form is posted to Skylight's own host only (origin pin with
+  total parse-failure refusal), redirects are followed by hand (a 307/308
+  carrying a body is followed only same-origin), and accounts with email
+  verification raise `SkylightMfaRequired` carrying the challenge form —
+  answered with `async_answer_mfa_challenge` on the same session. New
+  exceptions: `SkylightLoginError`, `SkylightInvalidCredentials`,
+  `SkylightInvalidMfaCode`.
+- `set_device_sleeping` (the app's Sleep now / wake — `start_sleep` /
+  `end_sleep` action posts), `adjust_reward_points` (signed star delta),
+  `get_message` (the only place a photo caption lives), `delete_message`,
+  `frame_plus` (Calendar Plus status from the frames payload), and
+  `auth_error_message`.
+- Undated chores: `create_chores(start=None)` (wire-verified 2026-12-22).
+- `complete_chore` / `uncomplete_chore` gained `instance_time` (timed
+  occurrences answer `422 instance_time can't be blank` without it) and
+  `category_id` (credit an explicitly selected member).
+- `get_frames` rows carry each frame's Calendar Plus status
+  (`plus` / `trialing` / `trial_expires_at` / `plus_trial_offers`).
+
+### Changed
+
+- **Breaking:** `create_list` now requires `kind` and `color`, and both
+  list writes send FLAT bodies. The JSON:API envelope the library shipped
+  was wire-proven wrong (2026-12-15): the server reads it as blank fields
+  on create (422) and answers 200 while changing nothing on update. The
+  colour is a palette hex from `get_colors()`.
+- Request-path hardening: every record id passes `_id()` (letters, digits,
+  `-`, `_` only — `None`/bool refused) and every finished path is
+  full-matched against `/api/` plus id-safe segments before a request
+  exists, so an id like `../chores/1` can never turn a list delete into a
+  chore delete (yarl resolves `..` in path strings).
+- Response hardening: a non-JSON 200 (captive portal, maintenance page, WAF
+  interstitial) raises `SkylightAPIError` describing the body by length and
+  shape instead of a raw `ValueError`; collection getters parse rows
+  defensively (non-object rows dropped, wrong shapes raise); every body
+  read uses `errors="replace"` so a mis-declared charset cannot crash the
+  read itself; the ETag cache is filled only after a successful parse, so
+  an HTML 200 can no longer poison a later 304 replay.
+- OAuth hardening: the refresh is single-flight (concurrent 401s share one
+  refresh, with a stale-token check so the loser skips it);
+  present-but-null refresh tokens keep the stored one; non-string tokens
+  are refused before storage; a 200 that does not parse is described by
+  length/character class and NEVER quoted (it can hold live tokens) on the
+  refresh, code-exchange and refresh-exchange paths; transport failures
+  during refresh map to `SkylightAPIError`, not auth errors.
+- `upload_media` validates the credentials document (bucket/region must be
+  plain host labels; keys non-empty strings; a malformed 200 names the call
+  instead of leaking a KeyError), signs off the event loop, and uses a
+  300 s upload timeout.
+- Transport failures anywhere in the request boundary map to
+  `SkylightAPIError` instead of surfacing raw aiohttp exceptions.
+
 ## [0.1.0] - 2026-10-06
 
 ### Added

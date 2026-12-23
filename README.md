@@ -23,9 +23,17 @@ Requires Python 3.11+.
 
 ## Authentication
 
-Skylight uses OAuth2 authorization code + PKCE. There is no headless
-username/password path: you sign in through a browser once and keep the
-tokens.
+Skylight uses OAuth2 authorization code + PKCE. Two ways to get the code:
+
+- **In a browser** (the fallback that always works): open the authorize URL,
+  sign in, and paste the callback URL (or just the code) back.
+- **Headless, with the password sign-in** (`skylight_api.password_login`):
+  the library signs in on Skylight's hosted page over HTTPS — pinned to
+  Skylight's own host, with redirects followed by hand — and reads the code
+  from the redirect it never follows. Accounts with email verification
+  raise `SkylightMfaRequired` carrying the challenge form; answer it with
+  `async_answer_mfa_challenge` on the same session. The password is only
+  ever posted to Skylight's own sign-in form and is never stored or logged.
 
 ```python
 from skylight_api import authorize_url, extract_code, pkce_pair
@@ -86,12 +94,14 @@ what was sent.
 
 ### Endpoint coverage
 
-Frames & devices (incl. Skylight Buddy alarms), calendar events (CRUD),
-source calendars, categories/family members, lists & list items, chores
-(create fan-out, complete/uncomplete with occurrence dates, delete), meals &
-recipes, rewards (create/redeem), task box, and photo feeds. Media upload
-(`upload_media`) performs the full dance: short-lived S3 credentials, AWS
-SigV4-signed PUT, then registration with Skylight.
+Frames & devices (incl. Skylight Buddy alarms, sleep now / wake), calendar
+events (CRUD), source calendars, categories/family members (with each
+frame's Calendar Plus status), lists & list items, chores (fan-out create
+including undated chores, complete/uncomplete with occurrence date and time,
+delete), meals & recipes, rewards (create/redeem/adjust stars), task box,
+and photo feeds (feed, per-photo details incl. caption, delete). Media
+upload (`upload_media`) performs the full dance: short-lived S3 credentials,
+AWS SigV4-signed PUT, then registration with Skylight.
 
 Several request shapes were captured from the Skylight web app; a few are
 inferred and marked as such in the docstrings (with notes on what a `422`
