@@ -6,6 +6,7 @@ ETag parse-before-cache rule, transport mapping and the upload-credential
 validation — asserted against aioresponses mocks at the aiohttp boundary.
 """
 
+import asyncio
 import json as _json
 import re
 from typing import Any
@@ -287,6 +288,24 @@ class TestAuthCascade:
             m.post(OAUTH_URL, exception=aiohttp.ClientError("reset"))
             with pytest.raises(SkylightAPIError, match="OAuth refresh failed"):
                 await api._refresh_access_token()
+
+    async def test_concurrent_refreshes_post_exactly_once(
+        self, session: aiohttp.ClientSession
+    ) -> None:
+        """Two callers whose tokens went stale together must produce exactly
+        ONE OAuth POST: the single-flight lock exists so a refresh stampede
+        on a rotating refresh token cannot strand the entry with consumed
+        tokens."""
+        api = SkylightAPI(session, "stale", "r1")
+        with aioresponses() as m:
+            m.post(OAUTH_URL, payload={"access_token": "fresh", "refresh_token": "r2"})
+            await asyncio.gather(
+                api._refresh_access_token(stale_token="stale"),
+                api._refresh_access_token(stale_token="stale"),
+            )
+        assert len(m.requests[(("POST", URL(OAUTH_URL)))]) == 1
+        assert api.access_token == "fresh"
+        assert api.refresh_token == "r2"
 
     async def test_a_refresh_token_that_was_already_rotated_is_not_refreshed_again(
         self, session: aiohttp.ClientSession
@@ -945,16 +964,13 @@ class TestOAuthExchanges:
     async def test_exchange_refresh_token_never_echoes_a_body(
         self, session: aiohttp.ClientSession
     ) -> None:
-        with aioresponses() as m:
-            m.post(
-                OAUTH_URL,
-                body=SECRET_BODIES["junk"],
-                content_type="text/html",
-            )
-            with pytest.raises(SkylightAuthError) as exc:
-                await exchange_refresh_token(session, "r1")
-        assert "non-JSON" in str(exc.value)
-        assert "SECRET" not in str(exc.value)
+        for shape, body in SECRET_BODIES.items():
+            with aioresponses() as m:
+                m.post(OAUTH_URL, body=body, content_type="text/html")
+                with pytest.raises(SkylightAuthError) as exc:
+                    await exchange_refresh_token(session, "r1")
+            assert "non-JSON" in str(exc.value)
+            assert "SECRET" not in str(exc.value)
 
     async def test_exchange_refresh_token_null_refresh_keeps_the_old(
         self, session: aiohttp.ClientSession

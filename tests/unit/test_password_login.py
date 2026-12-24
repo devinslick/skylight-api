@@ -244,8 +244,9 @@ class TestOriginPin:
             "https://localhost/auth/session",
             "https://notourskylight.com/auth/session",  # a real suffix attack (no dot)
             "https://ourskylight.com.evil.example/auth/session",
-            "https://***@evil.example/auth/session",  # userinfo trick
-            "https://oursky...m%2F@evil.example/auth/session",
+            "https://ourskylight.com@evil.example/auth/session",  # userinfo trick
+            "https://ourskylight.com%2F@evil.example/auth/session",
+            "https://ourskylight.com\\@evil.example/auth/session",
             # credentials in the URL: still Skylight, but refuse
             "https://user:pw@ourskylight.com/auth/session",
             "https://ourskylight.com./auth/session",  # trailing dot: a different name to a resolver

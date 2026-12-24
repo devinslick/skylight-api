@@ -27,9 +27,10 @@ since the 0.1.0 extraction is carried here.
   `frame_plus` (Calendar Plus status from the frames payload), and
   `auth_error_message`.
 - Undated chores: `create_chores(start=None)` (wire-verified 2026-12-22).
-- `complete_chore` / `uncomplete_chore` gained `instance_time` (timed
-  occurrences answer `422 instance_time can't be blank` without it) and
-  `category_id` (credit an explicitly selected member).
+- `complete_chore` gained `instance_time` (timed occurrences answer
+  `422 instance_time can't be blank` without it) and `category_id` (credit
+  an explicitly selected member); `uncomplete_chore` gained
+  `instance_time`.
 - `get_frames` rows carry each frame's Calendar Plus status
   (`plus` / `trialing` / `trial_expires_at` / `plus_trial_offers`).
 
