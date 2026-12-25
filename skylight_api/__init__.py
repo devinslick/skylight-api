@@ -16,8 +16,10 @@ from .auth import authorize_url, extract_code, pkce_pair
 from .client import (
     SkylightAPI,
     TokenUpdateCallback,
+    auth_error_message,
     exchange_authorization_code,
     exchange_refresh_token,
+    frame_plus,
 )
 from .const import (
     API_VERSION,
@@ -32,19 +34,32 @@ from .const import (
     OAUTH_URL,
 )
 from .exceptions import SkylightAPIError, SkylightAuthError, SkylightError
+from .password_login import (
+    SkylightInvalidCredentials,
+    SkylightInvalidMfaCode,
+    SkylightLoginError,
+    SkylightMfaRequired,
+    async_answer_mfa_challenge,
+    async_fetch_authorization_code,
+)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     # Client
     "SkylightAPI",
     "TokenUpdateCallback",
+    "auth_error_message",
+    "frame_plus",
     # OAuth helpers
     "authorize_url",
     "extract_code",
     "pkce_pair",
     "exchange_authorization_code",
     "exchange_refresh_token",
+    # Password sign-in
+    "async_answer_mfa_challenge",
+    "async_fetch_authorization_code",
     # Constants
     "API_VERSION",
     "BASE_URL",
@@ -60,4 +75,8 @@ __all__ = [
     "SkylightError",
     "SkylightAuthError",
     "SkylightAPIError",
+    "SkylightLoginError",
+    "SkylightInvalidCredentials",
+    "SkylightMfaRequired",
+    "SkylightInvalidMfaCode",
 ]

@@ -2,3 +2,7 @@
 max-line-length = 100
 extend-exclude = .venv,build,dist
 extend-ignore = E203
+# Vendored from MegaTheLEGEND/skylight_calendar tests (v3.5.1): the long lines
+# are HTML fixture content and logged-tuple layouts, not worth reflowing.
+per-file-ignores =
+    tests/unit/fake_skylight_auth.py:E501
