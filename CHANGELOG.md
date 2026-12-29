@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-29
+
+### Fixed
+- `get_reward_points` reads the bare JSON array the wire answers — one plain
+  object per family member — instead of raising on it. 0.3.0 narrowed it to a
+  document and so raised on every real reply; through the Home Assistant
+  integration that silently dropped the star balances. Found by the
+  integration's upgrade-path run on 2026-12-29; the spec now carries
+  `RewardPointBalance`.
+- `create_task_box_item` sends the flat body the wire accepts
+  (`{summary, emoji_icon, routine, reward_points}`); the JSON:API envelope it
+  modelled was refused 422 "Summary can't be blank" — verified live
+  2026-12-29 (skylight-cli audit) and again through this library, which also
+  found `reward_points: 0` refused ("must be greater than 0") — send `null`
+  for no stars.
+- `str(SkylightAPIError)` no longer repeats the status when the message
+  already carries it ("… → 422: … (HTTP 422)").
+
+### Added
+- `data_rows` is public — the collection reader behind every list call;
+  `_data_rows` remains as the old name for pinned consumers.
+
 ## [0.3.0] - 2026-12-29
 
 ### Changed
