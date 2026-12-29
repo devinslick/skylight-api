@@ -1008,3 +1008,77 @@ class TestOAuthExchanges:
             with pytest.raises(SkylightAuthError, match="missing tokens") as exc:
                 await exchange_authorization_code(session, "code1", "verifier1")
         assert "SECRET" not in str(exc.value)
+
+
+class TestRecipeEndpoints:
+    """Ported from the integration's v3.6.0 wire tests (tests/test_recipes.py and
+    the recipes routes in tests/test_api_http.py): the list row as the web app
+    receives it (2026-12-27) and the create reply (wire-verified 2026-12-28)."""
+
+    async def test_get_recipes_asks_for_the_slot_included_and_returns_the_raw_document(
+        self, client: SkylightAPI
+    ) -> None:
+        doc = {
+            "data": [
+                {
+                    "id": "7654321",
+                    "type": "meal_recipe",
+                    "attributes": {"summary": "Tomato soup", "description": None},
+                    "relationships": {
+                        "meal_category": {"data": {"id": "1234567", "type": "meal_category"}}
+                    },
+                }
+            ],
+            "included": [
+                {"id": "1234567", "type": "meal_category", "attributes": {"label": "Dinner"}}
+            ],
+        }
+        with aioresponses() as m:
+            m.get(
+                f"{BASE_URL}/api/frames/1/meals/recipes?include=meal_category", payload=doc
+            )
+            out = await client.get_recipes("1")
+        assert out == doc  # raw document, `included` intact — the slot label lives there
+
+    async def test_create_recipe_sends_a_flat_body_with_description_always_present(
+        self, client: SkylightAPI
+    ) -> None:
+        with aioresponses() as m:
+            m.post(f"{BASE_URL}/api/frames/1/meals/recipes", payload={"data": {}}, status=201)
+            await client.create_recipe("1", "Rice", meal_category_id="1234567")
+        body = last_json(m, "POST", f"{BASE_URL}/api/frames/1/meals/recipes")
+        assert body == {"summary": "Rice", "description": None, "meal_category_id": "1234567"}
+        assert "data" not in body  # flat, no envelope
+
+    async def test_a_201_single_object_echo_is_returned_as_is(self, client: SkylightAPI) -> None:
+        """The live reply to a create: a JSON:API document with ONE data object."""
+        echo = {"data": {"id": "7654322", "type": "meal_recipe", "attributes": {"summary": "Rice"}}}
+        with aioresponses() as m:
+            m.post(f"{BASE_URL}/api/frames/1/meals/recipes", payload=echo, status=201)
+            out = await client.create_recipe("1", "Rice")
+        assert out == echo
+
+    async def test_a_list_shaped_echo_passes_through_like_meal_sittings(
+        self, client: SkylightAPI
+    ) -> None:
+        # POST …/meals/sittings answers {"data": [<sitting>]} — the raw document
+        # comes back either way; a caller reads the shape it expects.
+        echo = {"data": [{"id": "7", "type": "meal_sitting"}]}
+        with aioresponses() as m:
+            m.post(f"{BASE_URL}/api/frames/1/meals/sittings", payload=echo, status=201)
+            out = await client.create_meal_sitting("1", "2026-12-30", "1234567")
+        assert out == echo
+
+    async def test_a_blank_summary_surfaces_the_field_keyed_422(self, client: SkylightAPI) -> None:
+        """Recipe validation errors come back as an object keyed by field —
+        not the array the Messages routes answer with."""
+        with aioresponses() as m:
+            m.post(
+                f"{BASE_URL}/api/frames/1/meals/recipes",
+                status=422,
+                payload={"errors": {"summary": ["can't be blank"]}},
+            )
+            with pytest.raises(SkylightAPIError) as exc:
+                await client.create_recipe("1", " ")
+        assert exc.value.status_code == 422
+        assert "can't be blank" in str(exc.value)
