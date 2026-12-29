@@ -5,13 +5,20 @@ API. Designed for Home Assistant integrations: aiohttp-native, accepts an
 external `ClientSession`, and rotates OAuth tokens through a callback so the
 caller can persist them.
 
-Part of the Skylight for Home Assistant ecosystem:
+## The Skylight clients
 
-| Repo | Role |
-|---|---|
-| [MegaTheLEGEND/skylight_calendar](https://github.com/MegaTheLEGEND/skylight_calendar) | upstream integration |
-| [devinslick/skylight_hass](https://github.com/devinslick/skylight_hass) | integration (HACS) |
-| **devinslick/skylight-api** | this client library |
+Three clients of one wire. Its contract — an OpenAPI spec with per-operation
+provenance, per-domain digests and a conformance matrix across all three —
+lives with the Python SDK, and the other two are checked against it.
+
+| Repo | What it is | Status |
+|---|---|---|
+| **[devinslick/skylight-api](https://github.com/devinslick/skylight-api)** | The Python SDK (`pip install skylight_api`): aiohttp-native, typed, refuses locally where the wire fails silently — and the wire spec itself. | Beta, 0.x |
+| [MegaTheLEGEND/skylight_calendar](https://github.com/MegaTheLEGEND/skylight_calendar) | The Home Assistant integration (HACS): calendar events, chores, meals, lists, stars, Task Box, device settings and photo upload as entities and actions. | Maintained, 3.x |
+| [devinslick/skylight-cli](https://github.com/devinslick/skylight-cli) | The terminal client, written in Blood: a noun-verb surface at parity with the SDK, names instead of ids, tokens that renew silently, an agent skill embedded in the binary. | Pre-alpha, personal use |
+
+(`devinslick/skylight_hass` is my HACS mirror of the integration; the
+canonical repo is the one above.)
 
 ## Installation
 
