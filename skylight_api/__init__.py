@@ -48,7 +48,7 @@ from .password_login import (
     async_fetch_authorization_code,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     # Client
