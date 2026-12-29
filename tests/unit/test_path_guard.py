@@ -24,7 +24,7 @@ from skylight_api.exceptions import SkylightAPIError
 
 SOURCE = Path(client_mod.__file__).read_text(encoding="utf-8")
 ID_NAMES = ("frame_id", "device_id", "alarm_id", "event_id", "list_id", "item_id",
-            "chore_id", "reward_id", "recipe_id", "message_id")
+            "chore_id", "reward_id", "recipe_id", "photo_id", "message_id")
 
 TRAVERSALS = ("..", "../lists/42", "../../../frames/other/messages/1",
               "1/../..", "1?x=1", "1#frag", "a/b", "", "123\n")
@@ -143,5 +143,7 @@ class PathGuardTests:
         good = (
             'p = f"/api/frames/{_id(frame_id)}/devices/{_id(device_id)}/{action}"\n'
             'q = f"/api/frames/{_id(frame_id)}/chores/create_multiple"\n'
+            'r = f"/api/frames/{_id(frame_id)}/nudges/{_id(message_id)}"\n'
+            's = f"/api/frames/{_id(frame_id)}/messages/{_id(photo_id)}"\n'
         )
         assert path_guard_offenders(good) == []

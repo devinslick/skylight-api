@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `get_messages`, `get_message` and `delete_message` now
+  address the app's **Messages** feature (wire `nudges`) — text that
+  renders full-screen on a frame. The photo feed they used to address (wire
+  `/messages`, the app's Photos tab) moved to `get_photos`, `get_photo` and
+  `delete_photo`; the library's nouns follow the app's labels, not the wire
+  slugs. There is no single-message GET on the wire, so `get_message` has no
+  Messages counterpart — read a message from `get_messages`.
+
+### Added
+
+- Messages: `get_messages` (windowed list, both bounds required),
+  `create_message` (person/device targeting, scheduling, recurrence,
+  read-aloud mode), `update_message`, `delete_message`, and
+  `get_message_deliveries` (the ledger of what actually rendered), plus the
+  `message_row` flattening helper and the `MESSAGE_VOICE_*` constants.
+  Wire contract verified against the production API on 2026-12-28.
+- Every Messages route carries the delivery gate (`User-Agent:
+  SkylightMobile (web)`, `Skylight-Api-Version: 2026-12-14`, the web app's
+  `Origin`/`Referer`); the same payload without them is accepted and never
+  renders. Other endpoints keep their existing headers.
+- A create/edit echo (one object under `data`) is decoded separately from
+  the list (an array). Where the wire fails silently the library refuses
+  locally: `category_ids` as integers, `device_ids` as strings, both
+  targeting flags always present, an offset-aware `deliver_at` (a `datetime`
+  is accepted too), `voice_kind` in `{kirk_voice, parent_voice, silent}`,
+  and explicit nulls preserved on edit (clearing a repeat sends both nulls).
+
 ## [0.2.0] - 2026-12-23
 
 Synced with the upstream integration (MegaTheLEGEND/skylight_calendar) through

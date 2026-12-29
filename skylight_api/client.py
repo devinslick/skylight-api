@@ -7,6 +7,15 @@ learned from live probes is carried here. Endpoint shapes marked "captured"
 were observed on the Skylight web app; shapes marked "INFERRED" are
 best-effort and a 4xx response echoes the payload that was sent so they can
 be corrected from a capture.
+
+The one surface that did NOT come from the integration is Messages — the
+app's text messages that render on the frame (wire resource: ``nudges``).
+That contract was verified against the production API on 2026-12-28 by
+byte-identical A/B probes, and the integration has no such surface yet.
+Those routes carry their own client headers — the delivery gate (see
+``_MESSAGE_HEADERS``). Nouns follow the app's labels, not the wire slugs:
+the photo stream is ``photos`` here even though its resource is
+``/messages``.
 """
 
 from __future__ import annotations
@@ -16,7 +25,8 @@ import json as _json
 import logging
 import re as _re
 import uuid as _uuid
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from datetime import datetime
 from typing import Any
 
 import aiohttp
@@ -29,6 +39,12 @@ from .const import (
     CHORE_STATUS_COMPLETE,
     CHORE_STATUS_PENDING,
     ETAG_CACHE_MAX_ENTRIES,
+    MESSAGE_API_VERSION,
+    MESSAGE_ORIGIN,
+    MESSAGE_REFERER,
+    MESSAGE_USER_AGENT,
+    MESSAGE_VOICE_KIRK,
+    MESSAGE_VOICE_KINDS,
     OAUTH_CLIENT_ID,
     OAUTH_REDIRECT_URI,
     OAUTH_URL,
@@ -58,6 +74,19 @@ _ID_RE = _re.compile(r"[A-Za-z0-9_-]+")
 # caller assembled the string — f-string, alias, concatenation, .format —
 # nothing outside this shape ever becomes a URL.
 _PATH_RE = _re.compile(r"/api(?:/[A-Za-z0-9_-]+)+")
+_DIGITS_RE = _re.compile(r"-?\d+")
+
+# The Messages delivery gate (wire resource: nudges). The same payload sent
+# without these is accepted (HTTP 200) and NEVER renders on any frame —
+# client identity and API version decide whether the server delivers at all
+# (A/B-probed 2026-12-28). Scoped to those routes only: every other endpoint
+# is verified against USER_AGENT / API_VERSION, which stay as they are.
+_MESSAGE_HEADERS: Mapping[str, str] = {
+    "User-Agent": MESSAGE_USER_AGENT,
+    "Skylight-Api-Version": MESSAGE_API_VERSION,
+    "Origin": MESSAGE_ORIGIN,
+    "Referer": MESSAGE_REFERER,
+}
 
 
 def _id(value: Any) -> str:
@@ -114,9 +143,7 @@ def _parse_json(text: str, what: str) -> Any:
     try:
         return _json.loads(text)
     except ValueError as err:
-        raise SkylightAPIError(
-            f"{what} → 200 with a non-JSON body: {_body_hint(text)}"
-        ) from err
+        raise SkylightAPIError(f"{what} → 200 with a non-JSON body: {_body_hint(text)}") from err
 
 
 def _data_rows(resp: Any, what: str) -> list[dict[str, Any]]:
@@ -128,15 +155,172 @@ def _data_rows(resp: Any, what: str) -> list[dict[str, Any]]:
     the collection down with it.
     """
     if not isinstance(resp, dict):
-        raise SkylightAPIError(
-            f"{what} → 200 with an unexpected shape ({type(resp).__name__})"
-        )
+        raise SkylightAPIError(f"{what} → 200 with an unexpected shape ({type(resp).__name__})")
     rows = resp.get("data", [])
     if not isinstance(rows, list):
         raise SkylightAPIError(
             f"{what} → 200 with an unexpected shape (data is {type(rows).__name__})"
         )
     return [row for row in rows if isinstance(row, dict)]
+
+
+def _data_object(resp: Any, what: str) -> dict[str, Any]:
+    """The ONE ``data`` object of a create/edit echo, or an API error.
+
+    The message list puts an array under ``data`` and the create/edit echo
+    puts a single object there. One decoder that accepts both hands a list
+    back where a row is expected, so this one refuses an array outright.
+    """
+    if not isinstance(resp, dict):
+        raise SkylightAPIError(f"{what} → 200 with an unexpected shape ({type(resp).__name__})")
+    row = resp.get("data")
+    if not isinstance(row, dict):
+        raise SkylightAPIError(
+            f"{what} → 200 with an unexpected shape (data is {type(row).__name__})"
+        )
+    return row
+
+
+def _rel_ids(obj: Mapping[str, Any], name: str) -> list[str]:
+    """Ids of a to-many JSON:API relationship (``relationships.{name}.data[]``).
+
+    Missing, ``null`` or odd-shaped reads as no members — a defensive read,
+    never a traceback — and members without an id are skipped.
+    """
+    rels = obj.get("relationships")
+    rel = rels.get(name) if isinstance(rels, dict) else None
+    rows = rel.get("data") if isinstance(rel, dict) else None
+    if not isinstance(rows, list):
+        return []
+    return [str(r["id"]) for r in rows if isinstance(r, dict) and r.get("id") is not None]
+
+
+def _rel_id(obj: Mapping[str, Any], name: str) -> str | None:
+    """The id of a to-one relationship's ``data``; ``null`` or odd → ``None``."""
+    rels = obj.get("relationships")
+    rel = rels.get(name) if isinstance(rels, dict) else None
+    data = rel.get("data") if isinstance(rel, dict) else None
+    if isinstance(data, dict) and data.get("id") is not None:
+        return str(data["id"])
+    return None
+
+
+def message_row(row: Mapping[str, Any]) -> dict[str, Any]:
+    """One message row flattened: its ``attributes`` plus the relationships as ids.
+
+    The wire keeps the targeting apart from the attributes, so this maps
+    exactly that and nothing else: ``id``; every attribute (``body``,
+    ``deliver_at``, ``rrule``, ``recurring_until``, ``recurring``,
+    ``voice_kind``, ``all_profiles``, ``all_devices``, ``audio_url`` …);
+    ``category_ids`` — the recipients, from ``relationships.categories``;
+    ``device_ids`` — the bound screens, from ``relationships.devices`` (EMPTY
+    on a create echo that named devices means the targeting did not take);
+    and ``sender_category_id`` — the "From" line, ``None`` when unset. Every
+    id is a string, like every other id this library returns;
+    :meth:`SkylightAPI.create_message` and :meth:`SkylightAPI.update_message`
+    send them back in the types the wire wants.
+    """
+    if not isinstance(row, dict):
+        raise SkylightAPIError(f"message row → unexpected shape ({type(row).__name__})")
+    out: dict[str, Any] = dict(_attrs(row))
+    out["id"] = None if row.get("id") is None else str(row["id"])
+    out["category_ids"] = _rel_ids(row, "categories")
+    out["device_ids"] = _rel_ids(row, "devices")
+    out["sender_category_id"] = _rel_id(row, "sender_category")
+    return out
+
+
+def _message_items(values: Any, field: str) -> list[Any]:
+    """A JSON array of ids, or a refusal. A bare string is the common slip."""
+    if values is None or isinstance(values, (str, bytes)) or not isinstance(values, Iterable):
+        raise SkylightAPIError(f"refusing to send {field}={values!r}: an array of ids is required")
+    return list(values)
+
+
+def _message_category_id(value: Any, field: str) -> int:
+    """One category id as the wire wants it: an INTEGER (the app sends map(Number))."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str) and _DIGITS_RE.fullmatch(value):
+        return int(value)
+    raise SkylightAPIError(f"refusing to send {field}={value!r}: not a category id")
+
+
+def _message_category_ids(values: Any, field: str) -> list[int]:
+    return [_message_category_id(v, field) for v in _message_items(values, field)]
+
+
+def _message_device_ids(values: Any) -> list[str]:
+    """Device ids as the wire wants them: an array of STRINGS.
+
+    A numeric id is silently dropped server-side — the create answers 200,
+    no device relationship is created and the frame never renders the
+    message — so an int is stringified here, never sent as a number.
+    """
+    out: list[str] = []
+    for value in _message_items(values, "device_ids"):
+        if value is None or isinstance(value, bool):
+            raise SkylightAPIError(
+                f"refusing to send a device_ids entry {value!r}: not a device id"
+            )
+        out.append(str(value))
+    return out
+
+
+def _message_deliver_at(value: str | datetime) -> str:
+    """``deliver_at`` as an offset-aware ISO 8601 string, or a refusal.
+
+    A NAIVE timestamp is accepted on the wire and stored as UTC — almost
+    never what the caller meant. A ``datetime`` is serialized with its
+    offset; a string is sent byte-exact once it parses as aware.
+    """
+    if isinstance(value, datetime):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise SkylightAPIError(
+                "refusing a naive deliver_at datetime: the wire would store it "
+                "as UTC; attach a timezone"
+            )
+        return value.isoformat()
+    if not isinstance(value, str) or not value:
+        raise SkylightAPIError(
+            "refusing deliver_at: an ISO 8601 timestamp with an offset is required"
+        )
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as err:
+        raise SkylightAPIError(f"refusing deliver_at {value!r}: not an ISO 8601 timestamp") from err
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise SkylightAPIError(
+            f"refusing a naive deliver_at {value!r}: the wire would store it as "
+            "UTC; add an offset (±HH:MM or Z)"
+        )
+    return value
+
+
+def _message_voice(value: Any) -> str:
+    """A read-aloud mode, or a refusal — ``null`` or anything else is a 500."""
+    if not isinstance(value, str) or value not in MESSAGE_VOICE_KINDS:
+        raise SkylightAPIError(
+            f"refusing voice_kind={value!r}: one of "
+            f"{', '.join(sorted(MESSAGE_VOICE_KINDS))} (the wire answers 500 to "
+            "null or any other value)"
+        )
+    return value
+
+
+def _message_flag(value: Any, field: str) -> bool:
+    """A targeting flag as a JSON boolean — the app always sends both, and a
+    shape missing one is accepted 200 and never renders."""
+    if not isinstance(value, bool):
+        raise SkylightAPIError(f"refusing {field}={value!r}: a JSON boolean is required")
+    return value
+
+
+def _message_text(value: Any, field: str) -> str | None:
+    """A free-text wire field: a string or ``None`` (sent as explicit null)."""
+    if value is not None and not isinstance(value, str):
+        raise SkylightAPIError(f"refusing {field}={value!r}: a string or null")
+    return value
 
 
 def frame_plus(frames: Any, frame_id: str) -> dict[str, Any] | None:
@@ -204,7 +388,8 @@ def _jsonapi_doc(resource_type: str, attributes: Mapping[str, Any]) -> dict[str,
     wrong until a capture confirms it for task_box items.
 
     Confirmed flat: chore create, calendar events, recipes, meal sittings,
-    list items, device PATCH, list create/update. Inferred flat: reward
+    list items, device PATCH, list create/update, message create/PATCH
+    (the app's Messages, wire ``nudges``). Inferred flat: reward
     create/update.
     """
     return {"data": {"type": resource_type, "attributes": dict(attributes)}}
@@ -281,6 +466,7 @@ class SkylightAPI:
         params: Mapping[str, Any] | None = None,
         json_body: Any | None = None,
         cacheable: bool = False,
+        extra_headers: Mapping[str, str] | None = None,
         _retry: bool = True,
     ) -> Any:
         """One API call, with transport failures mapped to SkylightAPIError.
@@ -297,6 +483,7 @@ class SkylightAPI:
                 params=params,
                 json_body=json_body,
                 cacheable=cacheable,
+                extra_headers=extra_headers,
                 _retry=_retry,
             )
         except (TimeoutError, aiohttp.ClientError) as err:
@@ -310,6 +497,7 @@ class SkylightAPI:
         params: Mapping[str, Any] | None = None,
         json_body: Any | None = None,
         cacheable: bool = False,
+        extra_headers: Mapping[str, str] | None = None,
         _retry: bool = True,
     ) -> Any:
         if not _PATH_RE.fullmatch(path):
@@ -324,6 +512,11 @@ class SkylightAPI:
             "User-Agent": USER_AGENT,
             "Skylight-Api-Version": API_VERSION,
         }
+        # Per-route overrides, merged OVER the defaults (a route can present
+        # a different client identity — see _MESSAGE_HEADERS) without any
+        # other endpoint changing what it sends.
+        if extra_headers:
+            headers.update(extra_headers)
         # The token this request actually went out with: the 401 handler hands
         # it to the refresh so a caller that waited on the lock behind a
         # concurrent refresh can skip the second refresh entirely.
@@ -378,6 +571,7 @@ class SkylightAPI:
                     params=params,
                     json_body=json_body,
                     cacheable=cacheable,
+                    extra_headers=extra_headers,
                     _retry=False,
                 )
             if resp.status == 401:
@@ -425,9 +619,7 @@ class SkylightAPI:
                 self._etags[cache_key] = (etag, text)
             return result
 
-    async def _request_json(
-        self, method: str, path: str, **kwargs: Any
-    ) -> dict[str, Any]:
+    async def _request_json(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         """_request, narrowed to a JSON object response.
 
         A 200 whose document is not an object (a list, a scalar) is an API
@@ -490,9 +682,7 @@ class SkylightAPI:
 
             if self._token_update_cb is not None:
                 try:
-                    await self._token_update_cb(
-                        new_access, new_refresh, self._device_fingerprint
-                    )
+                    await self._token_update_cb(new_access, new_refresh, self._device_fingerprint)
                 except Exception:
                     _LOGGER.exception("Token persistence callback failed")
 
@@ -530,9 +720,7 @@ class SkylightAPI:
         return out
 
     async def get_frame(self, frame_id: str) -> dict[str, Any]:
-        return await self._request_json(
-            "GET", f"/api/frames/{_id(frame_id)}", cacheable=True
-        )
+        return await self._request_json("GET", f"/api/frames/{_id(frame_id)}", cacheable=True)
 
     async def get_devices(self, frame_id: str) -> list[dict[str, Any]]:
         """List devices attached to a frame.
@@ -688,9 +876,7 @@ class SkylightAPI:
             "GET", f"/api/frames/{_id(frame_id)}/source_calendars", cacheable=True
         )
 
-    async def get_categories(
-        self, frame_id: str, include_profiles: bool = True
-    ) -> dict[str, Any]:
+    async def get_categories(self, frame_id: str, include_profiles: bool = True) -> dict[str, Any]:
         return await self._request_json(
             "GET",
             f"/api/frames/{_id(frame_id)}/categories",
@@ -703,9 +889,7 @@ class SkylightAPI:
     async def get_lists(self, frame_id: str) -> dict[str, Any]:
         return await self._request_json("GET", f"/api/frames/{_id(frame_id)}/lists")
 
-    async def create_list(
-        self, frame_id: str, label: str, kind: str, color: str
-    ) -> dict[str, Any]:
+    async def create_list(self, frame_id: str, label: str, kind: str, color: str) -> dict[str, Any]:
         """Create a list with a FLAT body.
 
         Wire-verified 2026-12-15: ``label``, ``kind`` and ``color`` are all
@@ -744,9 +928,7 @@ class SkylightAPI:
             params={"include": "list_items"},
         )
 
-    async def add_list_item(
-        self, frame_id: str, list_id: str, label: str
-    ) -> dict[str, Any]:
+    async def add_list_item(self, frame_id: str, list_id: str, label: str) -> dict[str, Any]:
         return await self._request_json(
             "POST",
             f"/api/frames/{_id(frame_id)}/lists/{_id(list_id)}/list_items",
@@ -762,9 +944,7 @@ class SkylightAPI:
             json_body=attrs,
         )
 
-    async def delete_list_item(
-        self, frame_id: str, list_id: str, item_id: str
-    ) -> None:
+    async def delete_list_item(self, frame_id: str, list_id: str, item_id: str) -> None:
         await self._request_json(
             "DELETE",
             f"/api/frames/{_id(frame_id)}/lists/{_id(list_id)}/list_items/{_id(item_id)}",
@@ -961,9 +1141,7 @@ class SkylightAPI:
 
     # ── Meals ───────────────────────────────────────────────────────────
 
-    async def get_meals(
-        self, frame_id: str, date_min: str, date_max: str
-    ) -> dict[str, Any]:
+    async def get_meals(self, frame_id: str, date_min: str, date_max: str) -> dict[str, Any]:
         return await self._request_json(
             "GET",
             f"/api/frames/{_id(frame_id)}/meals/sittings",
@@ -976,9 +1154,7 @@ class SkylightAPI:
 
     async def get_meal_categories(self, frame_id: str) -> dict[str, Any]:
         """Meal slots for the frame (Breakfast, Lunch, Dinner, Snack)."""
-        return await self._request_json(
-            "GET", f"/api/frames/{_id(frame_id)}/meals/categories"
-        )
+        return await self._request_json("GET", f"/api/frames/{_id(frame_id)}/meals/categories")
 
     async def create_meal_sitting(
         self,
@@ -1000,9 +1176,7 @@ class SkylightAPI:
             "POST", f"/api/frames/{_id(frame_id)}/meals/sittings", json_body=body
         )
 
-    async def get_recipes(
-        self, frame_id: str, include: str = "meal_category"
-    ) -> dict[str, Any]:
+    async def get_recipes(self, frame_id: str, include: str = "meal_category") -> dict[str, Any]:
         return await self._request_json(
             "GET",
             f"/api/frames/{_id(frame_id)}/meals/recipes",
@@ -1048,9 +1222,7 @@ class SkylightAPI:
             "DELETE", f"/api/frames/{_id(frame_id)}/meals/recipes/{_id(recipe_id)}"
         )
 
-    async def add_recipe_to_grocery_list(
-        self, frame_id: str, recipe_id: str
-    ) -> dict[str, Any]:
+    async def add_recipe_to_grocery_list(self, frame_id: str, recipe_id: str) -> dict[str, Any]:
         """Push a recipe's ingredients onto the frame's default grocery list."""
         return await self._request_json(
             "POST",
@@ -1061,9 +1233,7 @@ class SkylightAPI:
     # ── Rewards ─────────────────────────────────────────────────────────
 
     async def get_reward_points(self, frame_id: str) -> dict[str, Any]:
-        return await self._request_json(
-            "GET", f"/api/frames/{_id(frame_id)}/reward_points"
-        )
+        return await self._request_json("GET", f"/api/frames/{_id(frame_id)}/reward_points")
 
     async def adjust_reward_points(
         self, frame_id: str, category_ids: list[str], points: int
@@ -1165,9 +1335,7 @@ class SkylightAPI:
         )
 
     async def delete_reward(self, frame_id: str, reward_id: str) -> None:
-        await self._request_json(
-            "DELETE", f"/api/frames/{_id(frame_id)}/rewards/{_id(reward_id)}"
-        )
+        await self._request_json("DELETE", f"/api/frames/{_id(frame_id)}/rewards/{_id(reward_id)}")
 
     async def redeem_reward(
         self, frame_id: str, reward_id: str, category_id: str | None = None
@@ -1195,9 +1363,7 @@ class SkylightAPI:
         Returns a flat list of task_box_item records — the pool the frame
         pulls from when adding an ad-hoc chore from its touchscreen.
         """
-        return await self._request_json(
-            "GET", f"/api/frames/{_id(frame_id)}/task_box/items"
-        )
+        return await self._request_json("GET", f"/api/frames/{_id(frame_id)}/task_box/items")
 
     async def create_task_box_item(
         self,
@@ -1231,29 +1397,31 @@ class SkylightAPI:
         """Photo albums configured on the frame."""
         return await self._request_json("GET", f"/api/frames/{_id(frame_id)}/albums")
 
-    async def get_messages(
-        self, frame_id: str, page_token: str = "__START__"
-    ) -> dict[str, Any]:
-        """Photo/message feed."""
+    async def get_photos(self, frame_id: str, page_token: str = "__START__") -> dict[str, Any]:
+        """The photo feed — uploads are "messages" on the wire, Photos in the app.
+
+        Nouns here follow the app's labels, not the wire slugs: this is
+        ``GET /api/frames/{fid}/messages`` (the app's Photos tab), while
+        "Messages" in the app — text that renders on the frame — is the
+        ``/nudges`` resource behind :meth:`get_messages`.
+        """
         return await self._request_json(
             "GET",
             f"/api/frames/{_id(frame_id)}/messages",
             params={"page_token": page_token},
         )
 
-    async def get_message(self, frame_id: str, message_id: str) -> dict[str, Any]:
+    async def get_photo(self, frame_id: str, photo_id: str) -> dict[str, Any]:
         """One upload's details — the only place a photo's caption lives.
 
-        The feed (``get_messages``) carries no caption field at all (wire
+        The feed (``get_photos``) carries no caption field at all (wire
         2026-12-15); the web app reads each photo's details for it
         (``GET /api/frames/{fid}/messages/{id}``: ``caption``,
         ``sender_name``, ``comments_count`` …). Returns the row's
         ``attributes``; a 200 without a data/attributes object is an API
         error, never an empty caption.
         """
-        resp = await self._request(
-            "GET", f"/api/frames/{_id(frame_id)}/messages/{_id(message_id)}"
-        )
+        resp = await self._request("GET", f"/api/frames/{_id(frame_id)}/messages/{_id(photo_id)}")
         data = resp.get("data") if isinstance(resp, dict) else None
         attrs = data.get("attributes") if isinstance(data, dict) else None
         if not isinstance(attrs, dict):
@@ -1261,19 +1429,17 @@ class SkylightAPI:
                 shape = f"attributes is {type(attrs).__name__}"
             else:
                 shape = f"document is {type(resp).__name__}"
-            raise SkylightAPIError(f"message → 200 with an unexpected shape ({shape})")
+            raise SkylightAPIError(f"photo → 200 with an unexpected shape ({shape})")
         return attrs
 
-    async def delete_message(self, frame_id: str, message_id: str) -> None:
+    async def delete_photo(self, frame_id: str, photo_id: str) -> None:
         """Delete one uploaded photo or video from the frame.
 
-        Uploads are "messages" in Skylight's feed. The website deletes one
-        with a plain DELETE on the message resource (captured 2026-12-14,
-        answered 200); there is no bulk route.
+        Uploads are "messages" on the wire (Photos in the app). The website
+        deletes one with a plain DELETE on that resource (captured
+        2026-12-14, answered 200); there is no bulk route.
         """
-        await self._request_json(
-            "DELETE", f"/api/frames/{_id(frame_id)}/messages/{_id(message_id)}"
-        )
+        await self._request_json("DELETE", f"/api/frames/{_id(frame_id)}/messages/{_id(photo_id)}")
 
     async def get_avatars(self) -> dict[str, Any]:
         """Account-wide avatar options (used on family member profiles)."""
@@ -1325,17 +1491,13 @@ class SkylightAPI:
             region = data["region"]
             prefix = data["key_prefix"].rstrip("/")
             missing = [
-                k
-                for k in ("access_key_id", "secret_access_key", "session_token")
-                if k not in creds
+                k for k in ("access_key_id", "secret_access_key", "session_token") if k not in creds
             ]
             if missing:
                 raise KeyError(", ".join(missing))
             if not isinstance(prefix, str) or not prefix:
                 raise TypeError("key_prefix must be a non-empty string")
-            if not all(
-                isinstance(v, str) and _BUCKET_RE.fullmatch(v) for v in (bucket, region)
-            ):
+            if not all(isinstance(v, str) and _BUCKET_RE.fullmatch(v) for v in (bucket, region)):
                 # A tampered or odd response must not steer the signed PUT to
                 # another host — and a bracket would blow up in the URL parser
                 # inside the signer, outside this except.
@@ -1394,6 +1556,200 @@ class SkylightAPI:
             caption=caption,
         )
 
+    # ── Messages (wire resource: nudges) ────────────────────────────────
+    #
+    # Text that renders full-screen on the frame, optionally read aloud.
+    # Verified against the production API 2026-12-28 by byte-identical A/B
+    # probes; the integration has no such surface yet, so this section is
+    # the library's own. Every route carries _MESSAGE_HEADERS — the gate.
+
+    async def get_messages(self, frame_id: str, after: str, before: str) -> dict[str, Any]:
+        """Messages whose ``deliver_at`` falls in ``[after, before]`` (ISO 8601).
+
+        Both bounds are required on the wire (422 ``After is required.`` /
+        ``Before is required.``). Returns the raw JSON:API document, ``data``
+        an ARRAY of rows — map each with :func:`message_row`. A recurring
+        message arrives already expanded: one row per occurrence sharing the
+        parent id, so :meth:`delete_message` on any of them removes the whole
+        series. A delivered message leaves this list (consumed);
+        :meth:`get_message_deliveries` keeps the record. There is no
+        single-message GET on the wire; read it from this list.
+        """
+        path = f"/api/frames/{_id(frame_id)}/nudges"
+        return await self._request_json(
+            "GET",
+            path,
+            params={"after": after, "before": before},
+            extra_headers=_MESSAGE_HEADERS,
+        )
+
+    async def get_message_deliveries(
+        self, frame_id: str, after: str, before: str
+    ) -> dict[str, Any]:
+        """The delivery ledger — what actually rendered, in ``[after, before]``.
+
+        The source of truth when testing. A ``deliver_at`` of about-now
+        produces its row the same second; a future one at due time. A message
+        that stored but has no row never delivered: check the create echo's
+        ``device_ids`` first (empty = the targeting did not take). Rows the
+        app's own Send Now produces carry ``nudge_id: null``.
+        """
+        path = f"/api/frames/{_id(frame_id)}/nudge_deliveries"
+        return await self._request_json(
+            "GET",
+            path,
+            params={"after": after, "before": before},
+            extra_headers=_MESSAGE_HEADERS,
+        )
+
+    async def create_message(
+        self,
+        frame_id: str,
+        body: str,
+        deliver_at: str | datetime,
+        *,
+        all_profiles: bool = True,
+        category_ids: Sequence[int | str] | None = None,
+        all_devices: bool = True,
+        device_ids: Sequence[int | str] | None = None,
+        sender_category_id: int | str | None = None,
+        rrule: str | None = None,
+        recurring_until: str | None = None,
+        voice_kind: str = MESSAGE_VOICE_KIRK,
+    ) -> dict[str, Any]:
+        """Send a Message; returns the flattened row (see :func:`message_row`).
+
+        FLAT request body; the echo is a JSON:API document with ONE object
+        under ``data`` (the list wraps an array), decoded here — so
+        ``row["device_ids"]`` is the binding proof: empty after a create
+        that named devices means the targeting did not take.
+
+        Targeting is the app's own schema. ``all_profiles`` / ``all_devices``
+        are always sent (a shape missing either is accepted 200 and never
+        renders); ``True`` replaces the matching array, which is then
+        omitted — an empty ``category_ids`` beside ``all_profiles=True`` is
+        a 422, and a non-empty one is refused here because the flag would
+        silently win. With a flag ``False`` the matching array is required,
+        in the wire's types because both slips are SILENT: ``category_ids``
+        as integers, ``device_ids`` as strings (numeric device ids are
+        dropped server-side: 200, no relationship, nothing renders). Both
+        are enforced here rather than sent wrong.
+
+        ``deliver_at`` must be offset-aware (``±HH:MM`` or ``Z``); naive is
+        stored as UTC. ``voice_kind``: ``kirk_voice`` (default),
+        ``parent_voice`` or ``silent`` — ``None`` is a 500, refused here.
+        ``sender_category_id`` is the optional "From" line (always carried,
+        ``None`` when unset). ``rrule`` with ``recurring_until`` repeats.
+        """
+        payload: dict[str, Any] = {
+            "body": body,
+            "all_profiles": _message_flag(all_profiles, "all_profiles"),
+            "all_devices": _message_flag(all_devices, "all_devices"),
+            "sender_category_id": (
+                None
+                if sender_category_id is None
+                else _message_category_id(sender_category_id, "sender_category_id")
+            ),
+            "deliver_at": _message_deliver_at(deliver_at),
+            "rrule": _message_text(rrule, "rrule"),
+            "voice_kind": _message_voice(voice_kind),
+        }
+        if all_profiles:
+            if category_ids:
+                raise SkylightAPIError(
+                    "refusing category_ids beside all_profiles=True: the flag "
+                    "replaces the array and sends to everyone — pass False to "
+                    "target them"
+                )
+        else:
+            recipients = _message_category_ids(category_ids, "category_ids")
+            if not recipients:
+                raise SkylightAPIError(
+                    "refusing to create a message with all_profiles=False and no "
+                    "category_ids: name at least one recipient, or set "
+                    "all_profiles=True"
+                )
+            payload["category_ids"] = recipients
+        if all_devices:
+            if device_ids:
+                raise SkylightAPIError(
+                    "refusing device_ids beside all_devices=True: the flag replaces "
+                    "the array and binds every screen — pass False to target them"
+                )
+        else:
+            screens = _message_device_ids(device_ids)
+            if not screens:
+                raise SkylightAPIError(
+                    "refusing to create a message with all_devices=False and no "
+                    "device_ids: name at least one screen, or set all_devices=True"
+                )
+            payload["device_ids"] = screens
+        if recurring_until is not None:
+            payload["recurring_until"] = _message_text(recurring_until, "recurring_until")
+        path = f"/api/frames/{_id(frame_id)}/nudges"
+        echo = await self._request_json(
+            "POST", path, json_body=payload, extra_headers=_MESSAGE_HEADERS
+        )
+        return message_row(_data_object(echo, f"POST {path}"))
+
+    async def update_message(
+        self, frame_id: str, message_id: str, attributes: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Partial edit of a Message with a FLAT PATCH body; returns the flattened row.
+
+        Only the keys present in ``attributes`` change — wire names:
+        ``body``, ``deliver_at``, ``all_profiles``, ``category_ids``,
+        ``all_devices``, ``device_ids``, ``sender_category_id``, ``rrule``,
+        ``recurring_until``, ``voice_kind``. Explicit nulls are SENT, never
+        dropped: clearing a repeat is ``{"rrule": None, "recurring_until":
+        None}`` (wire-verified). The typed fields are checked exactly as on
+        create — ``voice_kind=None`` is refused because the wire answers
+        500 — and ``category_ids`` goes with ``all_profiles``, ``device_ids``
+        with ``all_devices``, as the app sends them.
+        """
+        payload = dict(attributes)
+        if "deliver_at" in payload:
+            payload["deliver_at"] = _message_deliver_at(payload["deliver_at"])
+        if "all_profiles" in payload:
+            payload["all_profiles"] = _message_flag(payload["all_profiles"], "all_profiles")
+        if "all_devices" in payload:
+            payload["all_devices"] = _message_flag(payload["all_devices"], "all_devices")
+        if "category_ids" in payload:
+            payload["category_ids"] = _message_category_ids(payload["category_ids"], "category_ids")
+        if "device_ids" in payload:
+            payload["device_ids"] = _message_device_ids(payload["device_ids"])
+        if "sender_category_id" in payload:
+            sender = payload["sender_category_id"]
+            payload["sender_category_id"] = (
+                None if sender is None else _message_category_id(sender, "sender_category_id")
+            )
+        if "rrule" in payload:
+            payload["rrule"] = _message_text(payload["rrule"], "rrule")
+        if "recurring_until" in payload:
+            payload["recurring_until"] = _message_text(
+                payload["recurring_until"], "recurring_until"
+            )
+        if "voice_kind" in payload:
+            payload["voice_kind"] = _message_voice(payload["voice_kind"])
+        path = f"/api/frames/{_id(frame_id)}/nudges/{_id(message_id)}"
+        echo = await self._request_json(
+            "PATCH", path, json_body=payload, extra_headers=_MESSAGE_HEADERS
+        )
+        return message_row(_data_object(echo, f"PATCH {path}"))
+
+    async def delete_message(self, frame_id: str, message_id: str) -> None:
+        """Delete a Message.
+
+        On a recurring message this removes the whole series and every future
+        occurrence — there is no instance-level delete. A due-but-undelivered
+        message deleted before its time never delivers.
+        """
+        await self._request_json(
+            "DELETE",
+            f"/api/frames/{_id(frame_id)}/nudges/{_id(message_id)}",
+            extra_headers=_MESSAGE_HEADERS,
+        )
+
 
 async def exchange_refresh_token(
     session: aiohttp.ClientSession,
@@ -1414,17 +1770,13 @@ async def exchange_refresh_token(
     ) as resp:
         text = await resp.text(errors="replace")
         if resp.status != 200:
-            raise SkylightAuthError(
-                f"Refresh exchange failed ({resp.status}): {_body_hint(text)}"
-            )
+            raise SkylightAuthError(f"Refresh exchange failed ({resp.status}): {_body_hint(text)}")
         data = _oauth_json(text, "Refresh exchange")
     access = data.get("access_token")
     refresh = data.get("refresh_token")
     if not isinstance(access, str) or not access:
         # Keys only: a partial response can contain a live token.
-        raise SkylightAuthError(
-            f"Refresh exchange: no access_token (keys: {sorted(data)})"
-        )
+        raise SkylightAuthError(f"Refresh exchange: no access_token (keys: {sorted(data)})")
     if not isinstance(refresh, str) or not refresh:
         refresh = refresh_token
     return {"access_token": access, "refresh_token": refresh}
