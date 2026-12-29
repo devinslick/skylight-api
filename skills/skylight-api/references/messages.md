@@ -93,7 +93,9 @@ one at due time. Rows carry `nudge_id` (null on rows the app's own Send Now
 produces), `deliver_at`, `body`, `voice_kind`, `sender_category_id`,
 `recipient_category_ids` and `target_device_ids` as **integer** arrays (unlike
 the create body's string `device_ids`), `all_profiles`, `all_devices`,
-`audio_url`, and on per-device rows `device_id` and `reaction`.
+`audio_url`, and on per-device rows `device_id` and `reaction`. The window
+can span at most **62 days** — longer answers 422 "The window can't be
+longer than 62 days." (verified 2026-12-29, skylight-cli).
 
 ## Behaviour
 

@@ -7,14 +7,14 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `dbd38c9` · integration @ `4ccb57d` · cli @ `ff886ba`
+library @ `2c71e90` · integration @ `4ccb57d` · cli @ `1bfef8c`
 
 ## Summary
 
 - spec operations: 71
-- performed by the library: 61; by the integration: 56; by skylight-cli: 58
+- performed by the library: 61; by the integration: 56; by skylight-cli: 61
 
-Operations no client performs yet: `DELETE /api/frames/{}/meals/sittings/{}/instances/{}`, `DELETE /api/frames/{}/task_box/items/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/meals/categories/{}`, `PUT /api/frames/{}/meals/sittings/{}/instances/{}`, `PUT /api/frames/{}/task_box/items/{}`
+Operations no client performs yet: `DELETE /api/frames/{}/meals/sittings/{}/instances/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/meals/categories/{}`, `PUT /api/frames/{}/meals/sittings/{}/instances/{}`
 
 Client operations the spec does not model (must be empty): none
 
@@ -30,7 +30,7 @@ Client operations the spec does not model (must be empty): none
 | GET `/api/frames/{}/calendar_events` | `listCalendarEvents` | verified-live | ✓ `get_calendar_events` | ✓ `get_calendar_events` | ✓ `calendar.blood` |
 | POST `/api/frames/{}/calendar_events` | `createCalendarEvent` | captured | ✓ `create_calendar_event` | ✓ `create_calendar_event` | ✓ `calendar.blood` |
 | DELETE `/api/frames/{}/calendar_events/{}` | `deleteCalendarEvent` | verified-live | ✓ `delete_calendar_event` | ✓ `delete_calendar_event` | ✓ `calendar.blood` |
-| PATCH `/api/frames/{}/calendar_events/{}` | `updateCalendarEventPatch` | disputed | — | — | ✓ `calendar.blood` |
+| PATCH `/api/frames/{}/calendar_events/{}` | `updateCalendarEventPatch` | verified-live | — | — | ✓ `calendar.blood` |
 | PUT `/api/frames/{}/calendar_events/{}` | `updateCalendarEvent` | captured | ✓ `update_calendar_event` | ✓ `update_calendar_event` | — |
 | GET `/api/frames/{}/categories` | `listCategories` | verified-live | ✓ `get_categories` | ✓ `get_categories` | ✓ `calendar.blood` |
 | GET `/api/frames/{}/chores` | `listChores` | verified-live | ✓ `get_chores` | ✓ `get_chores` | ✓ `chores.blood` |
@@ -49,11 +49,11 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/lists` | `createList` | verified-live | ✓ `create_list` | ✓ `create_list` | ✓ `lists.blood` |
 | DELETE `/api/frames/{}/lists/{}` | `deleteList` | verified-live | ✓ `delete_list` | ✓ `delete_list` | ✓ `lists.blood` |
 | GET `/api/frames/{}/lists/{}` | `getList` | verified-live | ✓ `get_list_items` | ✓ `get_list_items` | ✓ `lists.blood` |
-| PATCH `/api/frames/{}/lists/{}` | `updateListPatch` | disputed | — | — | ✓ `lists.blood` |
+| PATCH `/api/frames/{}/lists/{}` | `updateListPatch` | verified-live | — | — | ✓ `lists.blood` |
 | PUT `/api/frames/{}/lists/{}` | `updateList` | verified-live | ✓ `update_list` | ✓ `update_list` | — |
 | POST `/api/frames/{}/lists/{}/list_items` | `addListItem` | verified-live | ✓ `add_list_item` | ✓ `add_list_item` | ✓ `lists.blood` |
 | DELETE `/api/frames/{}/lists/{}/list_items/{}` | `deleteListItem` | verified-live | ✓ `delete_list_item` | ✓ `delete_list_item` | ✓ `lists.blood` |
-| PATCH `/api/frames/{}/lists/{}/list_items/{}` | `updateListItemPatch` | disputed | — | — | ✓ `lists.blood` |
+| PATCH `/api/frames/{}/lists/{}/list_items/{}` | `updateListItemPatch` | verified-live | — | — | ✓ `lists.blood` |
 | PUT `/api/frames/{}/lists/{}/list_items/{}` | `updateListItem` | verified-live | ✓ `update_list_item` | ✓ `update_list_item` | — |
 | GET `/api/frames/{}/meals/categories` | `listMealCategories` | verified-live | ✓ `get_meal_categories` | ✓ `get_meal_categories` | ✓ `meals.blood` |
 | PATCH `/api/frames/{}/meals/categories/{}` | `updateMealCategory` | captured | — | — | — |
@@ -65,12 +65,12 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/meals/recipes/{}/add_to_grocery_list` | `addRecipeToGroceryList` | captured | ✓ `add_recipe_to_grocery_list` | ✓ `add_recipe_to_grocery_list` | ✓ `meals.blood` |
 | GET `/api/frames/{}/meals/sittings` | `listMealSittings` | verified-live | ✓ `get_meals` | ✓ `get_meals` | ✓ `meals.blood` |
 | POST `/api/frames/{}/meals/sittings` | `createMealSitting` | verified-live | ✓ `create_meal_sitting` | ✓ `create_meal_sitting` | ✓ `meals.blood` |
-| DELETE `/api/frames/{}/meals/sittings/{}/instances/{}` | `deleteMealSitting` | captured | — | — | — |
-| PUT `/api/frames/{}/meals/sittings/{}/instances/{}` | `updateMealSitting` | captured | — | — | — |
+| DELETE `/api/frames/{}/meals/sittings/{}/instances/{}` | `deleteMealSitting` | verified-live | — | — | — |
+| PUT `/api/frames/{}/meals/sittings/{}/instances/{}` | `updateMealSitting` | verified-live | — | — | — |
 | GET `/api/frames/{}/messages` | `listPhotos` | verified-live | ✓ `get_photos` | ✓ `get_messages` | ✓ `devices.blood` |
 | DELETE `/api/frames/{}/messages/{}` | `deletePhoto` | verified-live | ✓ `delete_photo` | ✓ `delete_message` | ✓ `devices.blood` |
 | GET `/api/frames/{}/messages/{}` | `getPhoto` | verified-live | ✓ `get_photo` | ✓ `get_message` | ✓ `devices.blood` |
-| GET `/api/frames/{}/nudge_deliveries` | `listMessageDeliveries` | verified-live | ✓ `get_message_deliveries` | — | — |
+| GET `/api/frames/{}/nudge_deliveries` | `listMessageDeliveries` | verified-live | ✓ `get_message_deliveries` | — | ✓ `main.blood`, `messages.blood` |
 | GET `/api/frames/{}/nudges` | `listMessages` | verified-live | ✓ `get_messages` | — | ✓ `main.blood`, `messages.blood` |
 | POST `/api/frames/{}/nudges` | `createMessage` | verified-live | ✓ `create_message` | — | ✓ `messages.blood` |
 | DELETE `/api/frames/{}/nudges/{}` | `deleteMessage` | verified-live | ✓ `delete_message` | — | ✓ `messages.blood` |
@@ -85,9 +85,9 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/rewards/{}/unredeem` | `unredeemReward` | captured | ✓ `unredeem_reward` | ✓ `unredeem_reward` | ✓ `rewards.blood` |
 | GET `/api/frames/{}/source_calendars` | `listSourceCalendars` | verified-live | ✓ `get_source_calendars` | ✓ `get_source_calendars` | ✓ `calendar.blood` |
 | GET `/api/frames/{}/task_box/items` | `listTaskBox` | verified-live | ✓ `get_task_box` | ✓ `get_task_box` | ✓ `rewards.blood` |
-| POST `/api/frames/{}/task_box/items` | `createTaskBoxItem` | inferred | ✓ `create_task_box_item` | ✓ `create_task_box_item` | ✓ `rewards.blood` |
-| DELETE `/api/frames/{}/task_box/items/{}` | `deleteTaskBoxItem` | captured | — | — | — |
-| PUT `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItem` | captured | — | — | — |
+| POST `/api/frames/{}/task_box/items` | `createTaskBoxItem` | verified-live | ✓ `create_task_box_item` | ✓ `create_task_box_item` | ✓ `rewards.blood` |
+| DELETE `/api/frames/{}/task_box/items/{}` | `deleteTaskBoxItem` | verified-live | — | — | ✓ `rewards.blood` |
+| PUT `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItem` | verified-live | — | — | ✓ `rewards.blood` |
 | GET `/api/messages/cloud_upload_credentials` | `getCloudUploadCredentials` | verified-live | ✓ `get_cloud_upload_credentials` | ✓ `get_cloud_upload_credentials` | — |
 | POST `/api/messages/uploads` | `notifyMediaUpload` | verified-live | ✓ `notify_media_upload` | ✓ `notify_media_upload` | — |
 | GET `/api/plus_access` | `getPlusAccess` | verified-live | — | — | — |
