@@ -116,6 +116,20 @@ source calendars, avatars, colors) accept `cacheable=True` behavior by
 default: a `304` replays the cached body. Chores and rewards are never
 cached — Skylight's validators don't reliably move when those records change.
 
+### Wire spec — this repo is the source of truth for the wire
+
+`skills/skylight-api/` holds the contract every Skylight client is checked
+against — this library, the `skylight_calendar` Home Assistant integration
+and `skylight-cli`: `references/openapi.yaml` (OpenAPI 3.1; every operation
+carries `x-skylight-status` — verified-live / captured / inferred / disputed —
+with the date and method of its probe), per-domain digests for what a schema
+cannot say, and the verbatim probe contract for Messages.
+`docs/conformance.md` is generated from the spec and each client's source
+(`scripts/gen_conformance.py`; CI fails when the library column drifts), and
+`tests/unit/test_spec_coverage.py` makes the spec executable — every request
+the library makes is a modelled operation. To record a newly probed fact or
+add an operation, read `skills/skylight-api/references/contributing.md`.
+
 ## Development
 
 ```bash
