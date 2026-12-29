@@ -59,6 +59,10 @@ dev = [
     "flake8",
     "mypy>=1.0",
     "pre-commit",
+    # The wire spec (skills/skylight-api/references/openapi.yaml) is validated in CI
+    # and read by scripts/gen_conformance.py; tests/unit/test_spec_coverage.py needs yaml.
+    "pyyaml>=6.0",
+    "openapi-spec-validator>=0.7",
 ]
 
 [tool.setuptools.packages.find]
