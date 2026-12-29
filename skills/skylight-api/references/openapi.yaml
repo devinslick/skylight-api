@@ -840,7 +840,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: 2026-12-15 (web app); 2026-12-28 (the array-shaped reply, noted by the integration's recipe tests)
       x-skylight-notes:
-        - Omit meal_recipe_id to block out the slot without a recipe.
+        - "CONTRADICTED 2026-12-29, skylight-cli audit: omitting meal_recipe_id answers 422 {meal_recipe: [can't be blank]} — the recipe IS required on the current API version (the captured block-the-slot shape did not reproduce). A sent summary is refused too: 422 {summary: [must be blank]} — it is derived from the recipe. Required body: {date, meal_category_id, meal_recipe_id}."
         - The reply is a JSON:API document whose data is a one-element array — unlike a recipe create, whose data is a single object.
       requestBody:
         required: true
@@ -1017,10 +1017,10 @@ paths:
       operationId: updateMealSitting
       tags: [meals]
       summary: Move or re-recipe a sitting on a date — the date segment is required; /meals/sittings/{id} alone is 404 always (not routed)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-06"
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-29"
       x-skylight-notes:
-        - Route shape from the June 2026 exploration notes (date required); the body was not captured and is modelled on the create. None of the three clients implements it — probe before building on it.
+        - "VERIFIED-LIVE 2026-12-29 (skylight-cli audit): PUT {date, meal_category_id, meal_recipe_id} on /meals/sittings/{id}/instances/{date} answered 200 against a sitting created moments earlier; DELETE on the same route then answered 200. Use the id the CREATE echoes (its data is an array of rows — take the first). Probe-before-build satisfied; the captured June body note is superseded."
       requestBody:
         required: true
         content:
@@ -1036,10 +1036,10 @@ paths:
       operationId: deleteMealSitting
       tags: [meals]
       summary: Remove a sitting from a date — the date segment is required
-      x-skylight-status: captured
-      x-skylight-verified: "2026-06"
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-29"
       x-skylight-notes:
-        - Route shape from the June 2026 exploration notes. None of the three clients implements it.
+        - "VERIFIED-LIVE 2026-12-29 (skylight-cli audit): DELETE /meals/sittings/{id}/instances/{date} answered 200 on a probe-created sitting; the row left the window read. 404s on the family's own parent/recurring rows whose instance date differs — deletes only on ids your own create echoed."
       responses:
         '200':
           description: Empty body
@@ -1252,11 +1252,11 @@ paths:
     put:
       operationId: updateTaskBoxItem
       tags: [taskbox]
-      summary: Edit a Task Box item — flat body (unverified by any client)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-06"
+      summary: Edit a Task Box item — flat body
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-29"
       x-skylight-notes:
-        - Route from the June 2026 endpoint matrix of the web app; none of the three clients implements it. The body is modelled on the create's attributes. Probe before building on it — a 422 echoes the payload.
+        - "VERIFIED-LIVE 2026-12-29 (skylight-cli audit): PUT {summary, points} on a created item answered 200. skylight-cli ships taskbox edit."
       requestBody:
         required: true
         content:
@@ -1271,13 +1271,13 @@ paths:
     delete:
       operationId: deleteTaskBoxItem
       tags: [taskbox]
-      summary: Delete a Task Box item — replies empty
-      x-skylight-status: captured
-      x-skylight-verified: "2026-06"
+      summary: Delete a Task Box item — replies 204 empty
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-29"
       x-skylight-notes:
-        - Route from the June 2026 endpoint matrix; none of the three clients implements it.
+        - "VERIFIED-LIVE 2026-12-29 (skylight-cli audit): DELETE on a created item answered 204 (not 200). skylight-cli ships taskbox delete — the create's orphan problem (no cleanup verb) is closed."
       responses:
-        '200':
+        '204':
           description: Empty body
         '404': { $ref: '#/components/responses/NotFound' }
 
@@ -1528,6 +1528,7 @@ paths:
       x-skylight-verified: "2026-12-28"
       x-skylight-notes:
         - A deliver_at of about-now produces its row in the same second; a future one at due time.
+        - The after/before window can span at most 62 days — longer answers 422 "The window can't be longer than 62 days." (verified 2026-12-29, skylight-cli).
         - A message that stored but has no row never delivered — check the gate headers first, then the echo's device_ids.
         - Rows the app's own Send Now produces carry nudge_id null. Per-device rows carry device_id and reaction.
         - recipient_category_ids and target_device_ids are INTEGER arrays here, unlike the create body's string device_ids.

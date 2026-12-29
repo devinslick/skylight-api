@@ -128,6 +128,7 @@ attributes: {summary, emoji_icon, routine, reward_points}}]}`.
 | `category_ids` as a scalar, or a `categories` to-many relationship | wrong key AND cardinality — a reward has a to-one `category` and is created per member (inferred, from the confirmed chore create) |
 | reward create decoded as a single object, or as a list; `reward_points` read as `{data: [...]}` only, or as a bare array only | one of the two sources is wrong for each — decode defensively until the probes (spec vs June 2026) |
 | negative `points` without Plus | rejected — 403 declared in the spec; the exact body is not recorded |
+| redeeming past the balance | a legitimate server refusal with a human message ("Not enough points to redeem reward.") — surface it, never retry or work around (skylight-cli writing.md, exercised live) |
 | a balance change that is not net zero | the family sees it — test +1 then -1 on your own profile, reading `current_point_balance` first (spec) |
 | a JSON:API envelope on a flat route | blank fields — 422 on create, 200 changing nothing on update (verified 2026-12-15 on sibling routes); the Task Box create is the one route where the envelope is still the modelled shape |
 | a 200 on a reward edit | proves nothing — re-GET and compare (spec rule) |

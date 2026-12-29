@@ -40,8 +40,11 @@ listed under Open questions where they disagree with the spec.
 
 ## Request shapes
 
-Schedule a sitting — flat body; omit `meal_recipe_id` to block the slot
-without a recipe (captured 2026-12-15). Slot ids are synthetic here:
+Schedule a sitting — flat body; **the recipe is required** (2026-12-29,
+skylight-cli audit: omitting `meal_recipe_id` answers 422
+`meal_recipe can't be blank` — the captured block-the-slot shape did not
+reproduce; a sent `summary` is refused with `must be blank`, it is derived
+from the recipe). Slot ids are synthetic here:
 
     POST /api/frames/9999999/meals/sittings
     {"date": "2027-01-08", "meal_category_id": "555003", "meal_recipe_id": "4444444"}
@@ -155,18 +158,25 @@ updated list document (captured 2026-12-15).
 4. PATCH the probe's summary → re-GET. Push it to the grocery list → read the
    default grocery list → the ingredient lines are new items → delete them.
 5. Delete the probe recipe → gone from the box; the sitting from step 3
-   keeps its slot. There is no sitting delete in the spec — record the
-   sitting id and the unverified `instances/{date}` route rather than
-   pretending the cleanup happened. The meal plan renders on the frame:
-   keep probes far out.
+   keeps its slot. **Sitting cleanup (verified 2026-12-29):**
+   `DELETE /meals/sittings/{id}/instances/{date}` removes the sitting from
+   that date (200; the id is the one the CREATE echoed — its `data` is an
+   array, take the first row). 404s on the family's own parent/recurring
+   rows whose instance date differs — deletes only on ids your own create
+   echoed. The meal plan renders on the frame: keep probes far out.
 
 ## Open questions
 
 - Sitting create reply: JSON:API `data` one-element array (2026-12-28) vs the
   bare top-level list the June 2026 capture recorded.
-- Sitting edit/delete: `/meals/sittings/{id}` is 404 (June 2026); the usage
-  notes name `/meals/sittings/{id}/instances/{date}` (undated). Neither is in
-  the spec — probe the `instances/{date}` shape and date rule live.
+- ~~Sitting edit/delete~~ settled 2026-12-29: `PUT`/`DELETE`
+  `/meals/sittings/{id}/instances/{date}` both answer 200 with the create's
+  flat body ({date, meal_category_id, meal_recipe_id}); the bare
+  `/meals/sittings/{id}` stays 404 (not routed). `updateMealCategory`
+  remains unprobed (no client sends it).
+- The captured block-a-slot-without-a-recipe shape: contradicted
+  (2026-12-29, `meal_recipe can't be blank`). If the product still wants it,
+  the request shape that creates a blank slot is undiscovered.
 - Slot attributes: `icon` / `color` / `enabled` (June 2026) vs `emoji_icon`
   (2026-12-26) — which keys the current API version sends; and the slot
   `enabled` PATCH (June 2026) — a real route absent from the spec.
