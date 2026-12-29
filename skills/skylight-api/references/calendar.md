@@ -13,7 +13,10 @@ Status: `listCalendarEvents`, `deleteCalendarEvent`, `listSourceCalendars` and
 `listCategories` are **verified-live on 2026-12-15** (categories again
 2026-12-28); `createCalendarEvent` and `updateCalendarEvent` are **captured
 from the web app on 2026-12-15** (create also exercised live through the
-integration); `updateCalendarEventPatch` is **disputed**. Facts from the
+integration, and 2026-12-28 by skylight-cli's audit probe); 
+`updateCalendarEventPatch` was settled **verified-live on 2026-12-28**
+(PATCH lands with a window re-GET proof; see the traps for the
+listing-index lag). Facts from the
 June 2026 exploration are marked by their month and listed under Open
 questions where they disagree with the spec.
 
@@ -117,6 +120,7 @@ avatar}}]}`; the member-email rows carry `email` instead of the profile keys
 | `date_min == date_max` | zero rows — the end is exclusive; send `date_max` = last day + 1 (captured June 2026) |
 | occurrence ids are unique per row | grouping by id "proves" one row per series; a client-side expander built on that double-counted (518 rows for a 4-week view where the wire had 67) (verified 2026-12-15) |
 | PUT / DELETE on an occurrence id | the WHOLE series changes or vanishes — 200, no warning (verified 2026-12-15) |
+| a window read seconds after a create | the new event is missing — the listing index settles in ~10-15 s; re-GET after a pause or the write looks like a silent failure (verified 2026-12-28, skylight-cli audit probes) |
 | all-day `ends_at` | exclusive — adding a day on read or write double-counts; `ends_at == starts_at` is accepted as a zero-length event the frame clamps to one day while the API sees end == start (captured 2026-12-15, June 2026) |
 | `timezone` omitted on create | the event reads back in the frame's offset, not the sender's (captured June 2026) |
 | `Skylight-Api-Version` header omitted | category and calendar routing fields are silently ignored (undated in source, api-usage.md) |
@@ -162,8 +166,9 @@ avatar}}]}`; the member-email rows carry `email` instead of the profile keys
 
 ## Open questions
 
-- `updateCalendarEventPatch`: the web app and both Python clients PUT;
-  skylight-cli ships PATCH against a stub. Probe: edit, then re-GET.
+- `updateCalendarEventPatch`: **settled 2026-12-28** — PATCH `{summary}` on a
+  native timed event answered 200 with the patched echo and a window re-GET
+  carried the change; the PUT control matched. skylight-cli keeps PATCH.
 - `category_ids` on create: the spec says it assigns; the June 2026 capture
   says every shape was silently ignored on native creates. Probe: create with
   `category_ids`, re-GET, inspect the categories relationship.

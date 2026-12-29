@@ -408,10 +408,11 @@ paths:
     patch:
       operationId: updateCalendarEventPatch
       tags: [calendar]
-      summary: Alternative verb for an event edit — skylight-cli sends PATCH; whether the server accepts it is unproven
-      x-skylight-status: disputed
+      summary: Alternative verb for an event edit — accepted and applied (verified-live)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-28"
       x-skylight-notes:
-        - The web app's captured edit and both Python clients are PUT (updateCalendarEvent). skylight-cli has no PUT helper and ships its edit as PATCH (calendar.blood update_calendar_event); its unit tests run against a stub, so the wire has not answered. Probe it live — edit, then re-GET — before treating PATCH as a second valid verb here, and if it is a 405/404 the CLI's edit is a silent failure in the class of its dropped completed flag.
+        - "VERIFIED-LIVE 2026-12-28: PATCH {summary} on a native timed event answered 200 with the patched echo and a window re-GET (after a ~15 s listing-index settle) carried the new summary; the PUT control on the same id matched. The verb is accepted alongside PUT. Probe note: an event created moments earlier does NOT appear in a window read for ~10-15 s — a settle pause is required before the re-GET, or the read looks like a silent failure. skylight-cli keeps PATCH (calendar.blood update_calendar_event)."
       requestBody:
         required: true
         content:
@@ -562,10 +563,11 @@ paths:
     patch:
       operationId: updateListPatch
       tags: [lists]
-      summary: Alternative verb for a list edit — skylight-cli sends PATCH; whether the server accepts it is unproven
-      x-skylight-status: disputed
+      summary: Alternative verb for a list edit — accepted and applied (verified-live)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-28"
       x-skylight-notes:
-        - The wire-verified edit is PUT (updateList). skylight-cli's lists module has no PUT path and ships PATCH; probe it live (edit, re-GET) before treating PATCH as valid here.
+        - "VERIFIED-LIVE 2026-12-28: PATCH {label} on a created to_do list answered 200 and a detail re-GET carried the new label — a partial PATCH lands on the lists route. skylight-cli keeps PATCH (lists.blood api_patch)."
       requestBody:
         required: true
         content:
@@ -640,10 +642,11 @@ paths:
     patch:
       operationId: updateListItemPatch
       tags: [lists]
-      summary: Alternative verb for an item edit — skylight-cli sends PATCH; whether the server accepts it is unproven, and its completed flag never lands
-      x-skylight-status: disputed
+      summary: Alternative verb for an item edit — accepted; the completion key is `status` either way (verified-live)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-28"
       x-skylight-notes:
-        - Only the verb is open here — the body is settled (status). skylight-cli edits via PATCH with a completed true key, which is wrong regardless of verb, so its dropped tick proves nothing about PATCH itself. The clean probe is a PATCH whose body sets status to completed, followed by a re-GET.
+        - "VERIFIED-LIVE 2026-12-28: PATCH {label} renamed an item and PATCH {status: completed} ticked it (detail re-GET carried both; {status: pending} reopened) — the verb is accepted alongside PUT. Control rows: {completed: true} is ignored through BOTH verbs (PUT and PATCH answered 200 with the status unchanged) — the unknown key is dropped, not refused. skylight-cli's dropped tick was the body key, not the verb; fixed to send {label, status} via PATCH."
       requestBody:
         required: true
         content:
