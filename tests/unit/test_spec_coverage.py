@@ -48,8 +48,11 @@ def test_every_operation_carries_a_status_and_the_dated_ones_a_date(spec):
     allowed = {"verified-live", "captured", "inferred", "disputed"}
     for key, op in ops.items():
         assert op.get("x-skylight-status") in allowed, key
-        if op["x-skylight-status"] in ("verified-live", "captured"):
-            assert re.search(r"\d{4}-\d{2}-\d{2}", op.get("x-skylight-verified", "")), key
+        if op["x-skylight-status"] == "verified-live":
+            assert re.search(r"\d{4}-\d{2}-\d{2}", str(op.get("x-skylight-verified", ""))), key
+        elif op["x-skylight-status"] == "captured":
+            # a capture may be known to the month only
+            assert re.search(r"\d{4}-\d{2}(-\d{2})?", str(op.get("x-skylight-verified", ""))), key
         assert op["operationId"] and op.get("summary"), key
         assert op.get("x-skylight-notes") or op["x-skylight-status"] == "verified-live", key
 

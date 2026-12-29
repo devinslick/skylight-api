@@ -619,10 +619,12 @@ paths:
     put:
       operationId: updateListItem
       tags: [lists]
-      summary: Partial update of an item — flat PUT (label, completed, due_date)
-      x-skylight-status: disputed
+      summary: Partial update of an item — flat PUT (label, status, due_date)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-28"
       x-skylight-notes:
-        - The Home Assistant integration's todo entity completes an item through this route and the completion lands (cross-checked 2026-12-28 — HA says completed after todo/update_item on the same uid), while skylight-cli's edit with completed true is silently dropped (200, label lands, completed never does). The exact write shape that carries completion is the open probe — capture the web app ticking an item.
+        - The completion key is status ("completed" / "pending") — the value the integration writes through HA's todo entity (cross-checked 2026-12-28 — the item reads completed after todo/update_item on the same uid) and the value the feed carries. A completed true key is IGNORED as an unknown field: 200, label lands, completion never does — skylight-cli's dropped tick.
+        - due_date is in the schema but has not been probed.
         - A completed item reads completed_at / completed_on on the feed.
       requestBody:
         required: true
@@ -641,7 +643,7 @@ paths:
       summary: Alternative verb for an item edit — skylight-cli sends PATCH; whether the server accepts it is unproven, and its completed flag never lands
       x-skylight-status: disputed
       x-skylight-notes:
-        - Both open questions on one route. The integration completes an item via PUT and the completion lands; skylight-cli edits via PATCH (no PUT path in its lists module) with completed true, gets 200, and the flag never lands — a wrong verb would explain a silent drop as well as a wrong body would. Probe PATCH live (edit, re-GET) and capture the web app ticking an item.
+        - Only the verb is open here — the body is settled (status). skylight-cli edits via PATCH with a completed true key, which is wrong regardless of verb, so its dropped tick proves nothing about PATCH itself. The clean probe is a PATCH whose body sets status to completed, followed by a re-GET.
       requestBody:
         required: true
         content:
@@ -979,6 +981,67 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GenericDocument' }
 
+  /api/frames/{frame_id}/meals/categories/{category_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/MealCategoryId'
+    patch:
+      operationId: updateMealCategory
+      tags: [meals]
+      summary: Enable or disable a meal slot — flat body; a disabled slot leaves the frame's planner
+      x-skylight-status: captured
+      x-skylight-verified: "2026-06"
+      x-skylight-notes:
+        - Wire-proven PATCH during the June 2026 exploration of the web app (enabled false). None of the three clients implements it. GET attributes carry label, position, color, icon and enabled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealSlotPatch' }
+      responses:
+        '200':
+          description: The updated slot document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+
+  /api/frames/{frame_id}/meals/sittings/{sitting_id}/instances/{date}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/MealSittingId'
+      - $ref: '#/components/parameters/SittingDate'
+    put:
+      operationId: updateMealSitting
+      tags: [meals]
+      summary: Move or re-recipe a sitting on a date — the date segment is required; /meals/sittings/{id} alone is 404 always (not routed)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-06"
+      x-skylight-notes:
+        - Route shape from the June 2026 exploration notes (date required); the body was not captured and is modelled on the create. None of the three clients implements it — probe before building on it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealSittingCreate' }
+      responses:
+        '200':
+          description: Sitting rows (data is an array, as on the create)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+    delete:
+      operationId: deleteMealSitting
+      tags: [meals]
+      summary: Remove a sitting from a date — the date segment is required
+      x-skylight-status: captured
+      x-skylight-verified: "2026-06"
+      x-skylight-notes:
+        - Route shape from the June 2026 exploration notes. None of the three clients implements it.
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/frames/{frame_id}/reward_points:
     parameters:
       - $ref: '#/components/parameters/FrameId'
@@ -1179,6 +1242,42 @@ paths:
               schema: { $ref: '#/components/schemas/GenericDocument' }
         '422': { $ref: '#/components/responses/Validation' }
 
+  /api/frames/{frame_id}/task_box/items/{item_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/TaskBoxItemId'
+    put:
+      operationId: updateTaskBoxItem
+      tags: [taskbox]
+      summary: Edit a Task Box item — flat body (unverified by any client)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-06"
+      x-skylight-notes:
+        - Route from the June 2026 endpoint matrix of the web app; none of the three clients implements it. The body is modelled on the create's attributes. Probe before building on it — a 422 echoes the payload.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskBoxItemAttributes' }
+      responses:
+        '200':
+          description: The updated item document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+    delete:
+      operationId: deleteTaskBoxItem
+      tags: [taskbox]
+      summary: Delete a Task Box item — replies empty
+      x-skylight-status: captured
+      x-skylight-verified: "2026-06"
+      x-skylight-notes:
+        - Route from the June 2026 endpoint matrix; none of the three clients implements it.
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/frames/{frame_id}/albums:
     parameters:
       - $ref: '#/components/parameters/FrameId'
@@ -1205,7 +1304,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: 2026-12-15; 2026-12-26 (page token, skylight-cli)
       x-skylight-notes:
-        - Needs the page token MESSAGES_START on the first page; an empty token serves a different page.
+        - Needs the page token __START__ on the first page (skylight-cli names that constant MESSAGES_START); an empty token serves a different page.
         - Rows nest name and the urls inside attributes (asset_type photo or video, asset_url, thumbnail_url, created_at, sender_id, sender_name). The feed carries NO caption — a caption lives only on the per-photo details route.
         - Uploads admit videos: a client picking the newest photo must filter asset_type to photo.
         - Signed CDN urls are publicly fetchable — auth gates the listing, not the bytes.
@@ -1562,6 +1661,15 @@ components:
       required: true
       schema: { $ref: '#/components/schemas/Id' }
       description: A Message's id — on a recurring message the series id
+    TaskBoxItemId: { name: item_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    MealCategoryId: { name: category_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    MealSittingId: { name: sitting_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    SittingDate:
+      name: date
+      in: path
+      required: true
+      schema: { type: string, format: date }
+      description: The occurrence's date — required; the sitting route without it is not routed
     GateUserAgent:
       name: User-Agent
       in: header
@@ -1859,11 +1967,16 @@ components:
         label: { type: string }
     ListItemPatch:
       type: object
-      description: Flat PUT. Whether completed is accepted on this route is DISPUTED — the integration's todo entity lands it, skylight-cli's edit drops it silently.
+      description: Flat PUT. The completion key is status — the value the feed also carries. A completed boolean is NOT a wire field; it is ignored as unknown (skylight-cli's dropped tick).
       properties:
         label: { type: string }
-        completed: { type: boolean }
-        due_date: { type: [string, "null"], format: date }
+        status: { type: string, enum: [completed, pending] }
+        due_date: { type: [string, "null"], format: date, description: In the schema, never probed }
+    MealSlotPatch:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean, description: false takes the slot out of the frame's planner }
 
     # ── chores ────────────────────────────────────────────────────────────
     ChoreList:
@@ -2070,6 +2183,14 @@ components:
                 emoji_icon: { type: [string, "null"] }
                 routine: { type: boolean }
                 reward_points: { type: [integer, "null"] }
+    TaskBoxItemAttributes:
+      type: object
+      description: The item's own fields, flat — the body the Task Box item PUT takes (modelled on the create's attributes; unverified).
+      properties:
+        summary: { type: string }
+        emoji_icon: { type: [string, "null"] }
+        routine: { type: boolean }
+        reward_points: { type: [integer, "null"] }
 
     # ── photos / media ────────────────────────────────────────────────────
     PhotoFeed:

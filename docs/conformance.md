@@ -7,14 +7,14 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `5a707f6` · integration @ `4ccb57d` · cli @ `ff886ba`
+library @ `fa6a1d1` · integration @ `4ccb57d` · cli @ `ff886ba`
 
 ## Summary
 
-- spec operations: 66
+- spec operations: 71
 - performed by the library: 56; by the integration: 56; by skylight-cli: 58
 
-Operations no client performs yet: `GET /api/frames/{}/nudge_deliveries`, `GET /api/plus_access`
+Operations no client performs yet: `DELETE /api/frames/{}/meals/sittings/{}/instances/{}`, `DELETE /api/frames/{}/task_box/items/{}`, `GET /api/frames/{}/nudge_deliveries`, `GET /api/plus_access`, `PATCH /api/frames/{}/meals/categories/{}`, `PUT /api/frames/{}/meals/sittings/{}/instances/{}`, `PUT /api/frames/{}/task_box/items/{}`
 
 Client operations the spec does not model (must be empty): none
 
@@ -54,8 +54,9 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/lists/{}/list_items` | `addListItem` | verified-live | ✓ `add_list_item` | ✓ `add_list_item` | ✓ `lists.blood` |
 | DELETE `/api/frames/{}/lists/{}/list_items/{}` | `deleteListItem` | verified-live | ✓ `delete_list_item` | ✓ `delete_list_item` | ✓ `lists.blood` |
 | PATCH `/api/frames/{}/lists/{}/list_items/{}` | `updateListItemPatch` | disputed | — | — | ✓ `lists.blood` |
-| PUT `/api/frames/{}/lists/{}/list_items/{}` | `updateListItem` | disputed | ✓ `update_list_item` | ✓ `update_list_item` | — |
+| PUT `/api/frames/{}/lists/{}/list_items/{}` | `updateListItem` | verified-live | ✓ `update_list_item` | ✓ `update_list_item` | — |
 | GET `/api/frames/{}/meals/categories` | `listMealCategories` | verified-live | ✓ `get_meal_categories` | ✓ `get_meal_categories` | ✓ `meals.blood` |
+| PATCH `/api/frames/{}/meals/categories/{}` | `updateMealCategory` | captured | — | — | — |
 | GET `/api/frames/{}/meals/recipes` | `listRecipes` | verified-live | ✓ `get_recipes` | ✓ `get_recipes` | ✓ `meals.blood` |
 | POST `/api/frames/{}/meals/recipes` | `createRecipe` | verified-live | ✓ `create_recipe` | ✓ `create_recipe` | ✓ `meals.blood` |
 | DELETE `/api/frames/{}/meals/recipes/{}` | `deleteRecipe` | captured | ✓ `delete_recipe` | ✓ `delete_recipe` | ✓ `meals.blood` |
@@ -64,6 +65,8 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/meals/recipes/{}/add_to_grocery_list` | `addRecipeToGroceryList` | captured | ✓ `add_recipe_to_grocery_list` | ✓ `add_recipe_to_grocery_list` | ✓ `meals.blood` |
 | GET `/api/frames/{}/meals/sittings` | `listMealSittings` | verified-live | ✓ `get_meals` | ✓ `get_meals` | ✓ `meals.blood` |
 | POST `/api/frames/{}/meals/sittings` | `createMealSitting` | verified-live | ✓ `create_meal_sitting` | ✓ `create_meal_sitting` | ✓ `meals.blood` |
+| DELETE `/api/frames/{}/meals/sittings/{}/instances/{}` | `deleteMealSitting` | captured | — | — | — |
+| PUT `/api/frames/{}/meals/sittings/{}/instances/{}` | `updateMealSitting` | captured | — | — | — |
 | GET `/api/frames/{}/messages` | `listPhotos` | verified-live | ✓ `get_messages` | ✓ `get_messages` | ✓ `devices.blood` |
 | DELETE `/api/frames/{}/messages/{}` | `deletePhoto` | verified-live | ✓ `delete_message` | ✓ `delete_message` | ✓ `devices.blood` |
 | GET `/api/frames/{}/messages/{}` | `getPhoto` | verified-live | ✓ `get_message` | ✓ `get_message` | ✓ `devices.blood` |
@@ -83,6 +86,8 @@ Client operations the spec does not model (must be empty): none
 | GET `/api/frames/{}/source_calendars` | `listSourceCalendars` | verified-live | ✓ `get_source_calendars` | ✓ `get_source_calendars` | ✓ `calendar.blood` |
 | GET `/api/frames/{}/task_box/items` | `listTaskBox` | verified-live | ✓ `get_task_box` | ✓ `get_task_box` | ✓ `rewards.blood` |
 | POST `/api/frames/{}/task_box/items` | `createTaskBoxItem` | inferred | ✓ `create_task_box_item` | ✓ `create_task_box_item` | ✓ `rewards.blood` |
+| DELETE `/api/frames/{}/task_box/items/{}` | `deleteTaskBoxItem` | captured | — | — | — |
+| PUT `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItem` | captured | — | — | — |
 | GET `/api/messages/cloud_upload_credentials` | `getCloudUploadCredentials` | verified-live | ✓ `get_cloud_upload_credentials` | ✓ `get_cloud_upload_credentials` | — |
 | POST `/api/messages/uploads` | `notifyMediaUpload` | verified-live | ✓ `notify_media_upload` | ✓ `notify_media_upload` | — |
 | GET `/api/plus_access` | `getPlusAccess` | verified-live | — | — | — |
