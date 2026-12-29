@@ -1228,10 +1228,11 @@ paths:
     post:
       operationId: createTaskBoxItem
       tags: [taskbox]
-      summary: Add an unscheduled item — the ONE write still sent in a JSON:API envelope, UNVERIFIED
-      x-skylight-status: inferred
+      summary: Add an unscheduled item — flat body; the JSON:API envelope this once modelled is refused 422
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-29"
       x-skylight-notes:
-        - The envelope came from a reference client with no fixtures; three routes ported from that reference wanted flat bodies instead (a JSON:API envelope on a flat route reads as blank fields). Treat this shape as wrong until a capture of the web app adding a Task Box item confirms it; a 422 echoes the payload.
+        - "VERIFIED-LIVE 2026-12-29, skylight-cli audit: the inferred envelope shape was WRONG — POST {data:{type,attributes:{...}}} answers 422 \"Summary can't be blank\"; the flat body {summary, emoji_icon, routine, reward_points} answers 200 with a single-object echo. A flat \"points\" key is silently ignored (reward_points is the wire key; noted 2026-12-29 from the create echo)."
       requestBody:
         required: true
         content:
@@ -1256,7 +1257,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-12-29"
       x-skylight-notes:
-        - "VERIFIED-LIVE 2026-12-29 (skylight-cli audit): PUT {summary, points} on a created item answered 200. skylight-cli ships taskbox edit."
+        - "VERIFIED-LIVE 2026-12-29 (skylight-cli audit): PUT {summary, reward_points} on a created item answered 200 and the CLI's read-back carried the new values. A flat \"points\" key is silently ignored (the create echo proves it) — reward_points is the wire key. skylight-cli ships taskbox edit."
       requestBody:
         required: true
         content:
@@ -2189,7 +2190,7 @@ components:
                 reward_points: { type: [integer, "null"] }
     TaskBoxItemAttributes:
       type: object
-      description: The item's own fields, flat — the body the Task Box item PUT takes (modelled on the create's attributes; unverified).
+      description: The item's own fields, flat — the body both the Task Box item PUT and the (flat) create take, verified-live 2026-12-29 (skylight-cli). A "points" key is silently ignored; the wire key for stars is reward_points.
       properties:
         summary: { type: string }
         emoji_icon: { type: [string, "null"] }

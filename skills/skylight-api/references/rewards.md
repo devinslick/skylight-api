@@ -13,9 +13,11 @@ are **verified-live on 2026-12-15** (task box 2026-12-26);
 `adjustRewardPoints` is **captured from the web app's Give stars sheet
 2026-12-15** and applied live +1 / -1 through the integration; `redeemReward`
 and `unredeemReward` are **captured 2026-12-15**; `createReward` and
-`updateReward` are **INFERRED**; `createTaskBoxItem` is **inferred** and its
-envelope UNVERIFIED. June 2026 facts are marked by their month and listed
-under Open questions where they disagree.
+`updateReward` are **INFERRED**; `createTaskBoxItem`, `updateTaskBoxItem`
+and `deleteTaskBoxItem` settled **verified-live on 2026-12-29**
+(skylight-cli audit: the create is FLAT — the modelled envelope answers
+422 "Summary can't be blank"; PUT 200; DELETE 204). June 2026 facts are
+marked by their month and listed under Open questions where they disagree.
 
 ## What the server does
 
@@ -77,15 +79,17 @@ Unredeem — an EMPTY JSON body (captured 2026-12-15):
 Delete a reward — `DELETE /api/frames/9999999/rewards/6666666` (verified
 2026-12-15, no body).
 
-Add a Task Box item — the ONE write still modelled as a JSON:API envelope,
-UNVERIFIED (inferred). Three sibling routes ported from the same reference
-client wanted flat bodies; treat this shape as wrong until a capture
-confirms it (spec):
+Add a Task Box item — **flat body, verified-live 2026-12-29** (skylight-cli:
+the modelled envelope answers 422 "Summary can't be blank"; a flat
+`points` key is silently ignored — the stars key is `reward_points`):
 
     POST /api/frames/9999999/task_box/items
-    {"data": {"type": "task_box_item",
-              "attributes": {"summary": "PROBE: water plants", "emoji_icon": null,
-                             "routine": false, "reward_points": null}}}
+    {"summary": "PROBE: water plants", "emoji_icon": null,
+     "routine": false, "reward_points": null}
+
+Edit one — flat PUT, verified-live 2026-12-29 (200); delete — 204 empty
+(2026-12-29). skylight-cli ships all three as `taskbox add` / `taskbox
+edit` / `taskbox delete`.
 
 The June 2026 matrix recorded this route as FLAT `{summary, reward_points}`
 — see Open questions.
@@ -130,7 +134,8 @@ attributes: {summary, emoji_icon, routine, reward_points}}]}`.
 | negative `points` without Plus | rejected — 403 declared in the spec; the exact body is not recorded |
 | redeeming past the balance | a legitimate server refusal with a human message ("Not enough points to redeem reward.") — surface it, never retry or work around (skylight-cli writing.md, exercised live) |
 | a balance change that is not net zero | the family sees it — test +1 then -1 on your own profile, reading `current_point_balance` first (spec) |
-| a JSON:API envelope on a flat route | blank fields — 422 on create, 200 changing nothing on update (verified 2026-12-15 on sibling routes); the Task Box create is the one route where the envelope is still the modelled shape |
+| a JSON:API envelope on a flat route | blank fields — 422 on create, 200 changing nothing on update (verified 2026-12-15 on sibling routes; the Task Box create joined them 2026-12-29 — its modelled envelope answers 422) |
+| a `points` key on a Task Box create | silently ignored — the wire key is `reward_points` (verified 2026-12-29, create echo) |
 | a 200 on a reward edit | proves nothing — re-GET and compare (spec rule) |
 | `GET /api/frames/{fid}/rewards/points` or `/star_balances` | 404 — the balance route is `reward_points` (captured June 2026); do not retry the wrong paths |
 
