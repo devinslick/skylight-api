@@ -83,9 +83,17 @@ The feed (verified 2026-12-26):
     GET /api/frames/9999999/messages?page_token=MESSAGES_START
     GET /api/frames/9999999/messages?page_token=<meta.next_page_token>
 
-Delete — a plain DELETE, no body, no bulk route (captured 2026-12-14):
+Delete — a plain DELETE, no request body, no bulk route (captured 2026-12-14;
+live 2026-12-29 through skylight_api):
 
     DELETE /api/frames/9999999/messages/8888888
+
+The 200 is NOT empty: it carries the deleted photo's `message_detail` document
+(932 bytes live — `{data: {id, type: message_detail, attributes: {asset_type,
+asset_key, thumbnail_key, asset_bucket, created_at, …}}}`). While an upload is
+still `processing` the feed already lists it, but a DELETE on it answers 404
+`{"errors":["Record not found"]}` — addressable only once `downloaded`. The
+upload reply's `message_ids[0]` is the feed row's id.
 
 ## Response shapes
 

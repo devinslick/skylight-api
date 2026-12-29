@@ -1349,10 +1349,15 @@ paths:
       tags: [photos]
       summary: Delete one uploaded photo or video — a plain DELETE; there is no bulk route
       x-skylight-status: verified-live
-      x-skylight-verified: 2026-12-14 (captured from the website, answered 200)
+      x-skylight-verified: "2026-12-29"
+      x-skylight-notes:
+        - "Live 2026-12-29 (through skylight_api 0.3.1, HA production): the 200 carries the deleted photo's message_detail document (932 bytes) — not an empty body, as the 2026-12-14 website capture had assumed; the path id is the feed row's id. A DELETE while the upload is still processing — the feed already lists it with status processing — answers 404 Record not found: a photo is addressable only once downloaded."
       responses:
         '200':
-          description: Empty body
+          description: The deleted photo's detail document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageDocument' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /api/messages/cloud_upload_credentials:
@@ -1380,6 +1385,8 @@ paths:
       summary: Register a completed S3 upload — step 3; creates the message_status records (step 2 of 3)
       x-skylight-status: verified-live
       x-skylight-verified: "2026-12-15"
+      x-skylight-notes:
+        - "Live 2026-12-29: message_ids[0] IS the photo's feed row id (the later DELETE on that id deleted the listed photo). The row appears in the feed with status processing and becomes downloadable — and deletable — shortly after."
       requestBody:
         required: true
         content:
