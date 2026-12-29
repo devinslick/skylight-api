@@ -1053,13 +1053,15 @@ paths:
       tags: [rewards]
       summary: Star balances — current_point_balance per family member
       x-skylight-status: verified-live
-      x-skylight-verified: "2026-12-15"
+      x-skylight-verified: "2026-12-29"
+      x-skylight-notes:
+        - "Live 2026-12-29 (through skylight_api, the HA integration's upgrade-path run): a BARE array of plain objects, one per family member — not a JSON:API document. This operation once referenced GenericList, and 0.3.0's object-only reader raised on every real reply; through the integration the star balances went missing until 0.3.1."
       responses:
         '200':
-          description: Balance rows
+          description: Balance rows — a bare array, one object per family member
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/GenericList' }
+              schema: { type: array, items: { $ref: '#/components/schemas/RewardPointBalance' } }
     post:
       operationId: adjustRewardPoints
       tags: [rewards]
@@ -1232,7 +1234,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-12-29"
       x-skylight-notes:
-        - "VERIFIED-LIVE 2026-12-29, skylight-cli audit: the inferred envelope shape was WRONG — POST {data:{type,attributes:{...}}} answers 422 \"Summary can't be blank\"; the flat body {summary, emoji_icon, routine, reward_points} answers 200 with a single-object echo. A flat \"points\" key is silently ignored (reward_points is the wire key; noted 2026-12-29 from the create echo)."
+        - "VERIFIED-LIVE 2026-12-29, skylight-cli audit: the inferred envelope shape was WRONG — POST {data:{type,attributes:{...}}} answers 422 \"Summary can't be blank\"; the flat body {summary, emoji_icon, routine, reward_points} answers 200 with a single-object echo. A flat \"points\" key is silently ignored (reward_points is the wire key; noted 2026-12-29 from the create echo). reward_points 0 is refused 422 \"must be greater than 0\" (through skylight_api 0.3.1, 2026-12-29): send null for no stars."
       requestBody:
         required: true
         content:
@@ -1733,6 +1735,15 @@ components:
         attributes: { type: object, additionalProperties: true }
         relationships: { type: object, additionalProperties: true }
 
+    RewardPointBalance:
+      type: object
+      description: One family member's star balance — a plain object in the bare array that GET /reward_points answers (live 2026-12-29), not a JSON:API row.
+      required: [category_id, current_point_balance, lifetime_points_earned]
+      properties:
+        category_id: { type: integer }
+        current_point_balance: { type: integer }
+        lifetime_points_earned: { type: integer }
+
     GenericList:
       type: object
       required: [data]
@@ -2172,22 +2183,13 @@ components:
     # ── task box ──────────────────────────────────────────────────────────
     TaskBoxItemCreate:
       type: object
-      description: UNVERIFIED envelope — the one write still sent as JSON:API; three sibling routes ported from the same reference wanted flat bodies. A 422 echoes the payload.
-      required: [data]
+      description: FLAT — verified-live 2026-12-29 (skylight-cli audit, again through skylight_api 0.3.1); the JSON:API envelope this once modelled answers 422 "Summary can't be blank". Nulls are sent, not omitted; reward_points 0 is refused ("must be greater than 0") — null for no stars. A flat "points" key is silently ignored — the stars key is reward_points.
+      required: [summary]
       properties:
-        data:
-          type: object
-          required: [type, attributes]
-          properties:
-            type: { type: string, enum: [task_box_item] }
-            attributes:
-              type: object
-              required: [summary]
-              properties:
-                summary: { type: string }
-                emoji_icon: { type: [string, "null"] }
-                routine: { type: boolean }
-                reward_points: { type: [integer, "null"] }
+        summary: { type: string }
+        emoji_icon: { type: [string, "null"] }
+        routine: { type: boolean }
+        reward_points: { type: [integer, "null"], minimum: 1, description: 0 is refused 422; null for no stars }
     TaskBoxItemAttributes:
       type: object
       description: The item's own fields, flat — the body both the Task Box item PUT and the (flat) create take, verified-live 2026-12-29 (skylight-cli). A "points" key is silently ignored; the wire key for stars is reward_points.

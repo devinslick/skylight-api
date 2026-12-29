@@ -43,7 +43,7 @@ def load_spec(
 # ── Python clients ────────────────────────────────────────────────────────
 
 _CALL = re.compile(
-    r"""_(?:request|request_json)\(\s*["']([A-Z]+)["']\s*,\s*f?["'](/api[^"']*?)["']"""
+    r"""_(?:request|request_json|request_list)\(\s*["']([A-Z]+)["']\s*,\s*f?["'](/api[^"']*?)["']"""
 )
 _ASSIGN = re.compile(r"""path = f"(/api[^"]*)\"""")
 
@@ -80,7 +80,9 @@ def python_operations(source: str) -> dict[tuple[str, str], set[str]]:
     for m in _ASSIGN.finditer(source):
         tpl = normalize(m.group(1))
         tail = source[m.end() : m.end() + 800]
-        v = re.search(r"""_(?:request|request_json)\(\s*["']([A-Z]+)["']\s*,\s*path""", tail)
+        v = re.search(
+            r"""_(?:request|request_json|request_list)\(\s*["']([A-Z]+)["']\s*,\s*path""", tail
+        )
         if v:
             out.setdefault((v.group(1).lower(), tpl), set()).add(enclosing(m.start()))
     # The OAuth routes bypass _request: the token grant is a session.post(OAUTH_URL…)

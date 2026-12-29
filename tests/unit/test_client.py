@@ -61,8 +61,8 @@ def last_json(m: aioresponses, method: str, url: str) -> Any:
 def last_form(m: aioresponses, method: str, url: str) -> dict:
     """Return the form body of the most recent request aioresponses saw."""
     data = last_kwargs(m, method, url)["data"]
-    return dict(data) if not isinstance(data, str) else dict(
-        p.split("=", 1) for p in data.split("&")
+    return (
+        dict(data) if not isinstance(data, str) else dict(p.split("=", 1) for p in data.split("&"))
     )
 
 
@@ -345,8 +345,19 @@ class TestPathSafety:
 
     @pytest.mark.parametrize(
         "value",
-        ("..", "../lists/42", "../../../frames/other/messages/1", "1/../..",
-         "1?x=1", "1#frag", "a/b", "a.b", "a b", "", "123\n"),
+        (
+            "..",
+            "../lists/42",
+            "../../../frames/other/messages/1",
+            "1/../..",
+            "1?x=1",
+            "1#frag",
+            "a/b",
+            "a.b",
+            "a b",
+            "",
+            "123\n",
+        ),
     )
     async def test_anything_that_could_shape_a_path_is_refused(self, value: str) -> None:
         with pytest.raises(SkylightAPIError, match="not an identifier"):
@@ -371,9 +382,16 @@ class TestPathSafety:
 
     @pytest.mark.parametrize(
         "bad",
-        ("/api/frames/1/lists/../chores/1", "/api/frames/1/lists?x=1",
-         "/api/frames/1/lists#f", "/api/frames/1//lists", "/api/frames/1/lists/",
-         "/api/frames/../../other", "/auth/session", "/api/frames/1/lists/a.b"),
+        (
+            "/api/frames/1/lists/../chores/1",
+            "/api/frames/1/lists?x=1",
+            "/api/frames/1/lists#f",
+            "/api/frames/1//lists",
+            "/api/frames/1/lists/",
+            "/api/frames/../../other",
+            "/auth/session",
+            "/api/frames/1/lists/a.b",
+        ),
     )
     async def test_the_request_boundary_refuses_any_unsafe_path(
         self, client: SkylightAPI, bad: str
@@ -410,8 +428,11 @@ class TestPathSafety:
 
     @pytest.mark.parametrize(
         "good",
-        ("/api/frames/1/lists", "/api/frames/1/chores/create_multiple",
-         "/api/frames/1/meals/recipes/12345-2026-11-11-1400/add_to_grocery_list"),
+        (
+            "/api/frames/1/lists",
+            "/api/frames/1/chores/create_multiple",
+            "/api/frames/1/meals/recipes/12345-2026-11-11-1400/add_to_grocery_list",
+        ),
     )
     async def test_real_paths_reach_the_server_through_the_boundary(
         self, client: SkylightAPI, good: str
@@ -655,9 +676,7 @@ class TestChoreEndpoints:
         assert "instance_date" not in body
         assert "instance_time" not in body
 
-    async def test_complete_chore_with_occurrence_date_and_time(
-        self, client: SkylightAPI
-    ) -> None:
+    async def test_complete_chore_with_occurrence_date_and_time(self, client: SkylightAPI) -> None:
         with aioresponses() as m:
             m.put(f"{BASE_URL}/api/frames/1/chores/5/completions", payload={"meta": {}})
             await client.complete_chore(
@@ -672,9 +691,7 @@ class TestChoreEndpoints:
         assert body["instance_date"] == "2026-11-11"
         assert body["instance_time"] == "14:00"
 
-    async def test_complete_chore_credits_an_explicit_member(
-        self, client: SkylightAPI
-    ) -> None:
+    async def test_complete_chore_credits_an_explicit_member(self, client: SkylightAPI) -> None:
         with aioresponses() as m:
             m.put(f"{BASE_URL}/api/frames/1/chores/5/completions", payload={"meta": {}})
             await client.complete_chore("1", "5", "2026-10-06", category_id="77")
@@ -690,9 +707,7 @@ class TestChoreEndpoints:
         body = last_json(m, "PUT", f"{BASE_URL}/api/frames/1/chores/5/completions")
         assert body == {"status": "pending"}
 
-    async def test_uncomplete_chore_carries_the_occurrence(
-        self, client: SkylightAPI
-    ) -> None:
+    async def test_uncomplete_chore_carries_the_occurrence(self, client: SkylightAPI) -> None:
         with aioresponses() as m:
             m.put(f"{BASE_URL}/api/frames/1/chores/5/completions", payload={})
             await client.uncomplete_chore("1", "5", "2026-11-11", instance_time="07:30")
@@ -733,9 +748,7 @@ class TestDeviceEndpoints:
         assert body == {"brightness": 200}
         assert "data" not in body  # no JSON:API envelope
 
-    async def test_sleep_now_is_a_bodyless_post_to_start_sleep(
-        self, client: SkylightAPI
-    ) -> None:
+    async def test_sleep_now_is_a_bodyless_post_to_start_sleep(self, client: SkylightAPI) -> None:
         with aioresponses() as m:
             m.post(f"{BASE_URL}/api/frames/1/devices/7/start_sleep", payload={"data": {}})
             await client.set_device_sleeping("1", "7", True)
@@ -774,9 +787,7 @@ class TestWireShapeCorrections:
         body = last_json(m, "PUT", f"{BASE_URL}/api/frames/1/lists/2")
         assert body == {"label": "Renamed"}
 
-    async def test_adjust_reward_points_sends_signed_delta(
-        self, client: SkylightAPI
-    ) -> None:
+    async def test_adjust_reward_points_sends_signed_delta(self, client: SkylightAPI) -> None:
         with aioresponses() as m:
             m.post(f"{BASE_URL}/api/frames/1/reward_points", payload={"data": {}})
             await client.adjust_reward_points("1", ["77", 88], -5)  # type: ignore[list-item]
@@ -784,18 +795,55 @@ class TestWireShapeCorrections:
         body = last_json(m, "POST", f"{BASE_URL}/api/frames/1/reward_points")
         assert body == {"category_ids": ["77", "88"], "points": -5}
 
-    async def test_create_task_box_item_still_uses_the_envelope(
-        self, client: SkylightAPI
-    ) -> None:
-        # The one remaining envelope caller — UNVERIFIED on the wire, and the
-        # docstring says so.
+    async def test_create_task_box_item_sends_the_flat_body(self, client: SkylightAPI) -> None:
+        # Verified live 2026-12-29: the JSON:API envelope answers 422
+        # "Summary can't be blank"; the flat body answers 201. Nulls go as
+        # nulls — the proven shape — and the stars key is reward_points.
         with aioresponses() as m:
             m.post(f"{BASE_URL}/api/frames/1/task_box/items", payload={"data": {}})
             await client.create_task_box_item("1", "Dishes", reward_points=5)
 
         body = last_json(m, "POST", f"{BASE_URL}/api/frames/1/task_box/items")
-        assert body["data"]["type"] == "task_box_item"
-        assert body["data"]["attributes"]["reward_points"] == 5
+        assert body == {
+            "summary": "Dishes",
+            "emoji_icon": None,
+            "routine": False,
+            "reward_points": 5,
+        }
+
+    async def test_get_reward_points_reads_the_bare_array(self, client: SkylightAPI) -> None:
+        # Live 2026-12-29: one plain object per family member, no envelope.
+        # 0.3.0 read this route as a document and raised on every real reply.
+        rows = [
+            {"category_id": 1234567, "current_point_balance": 12, "lifetime_points_earned": 40},
+            {"category_id": 1234568, "current_point_balance": 0, "lifetime_points_earned": 3},
+        ]
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/frames/1/reward_points", payload=rows)
+            assert await client.get_reward_points("1") == rows
+
+    async def test_get_reward_points_refuses_a_document(self, client: SkylightAPI) -> None:
+        # The narrowing cuts the other way too: a document where the array
+        # belongs is an API error, not a list with one dict in it.
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/frames/1/reward_points", payload={"data": []})
+            with pytest.raises(SkylightAPIError, match="unexpected shape \\(dict\\)"):
+                await client.get_reward_points("1")
+
+    def test_data_rows_is_public_and_the_old_name_still_binds(self) -> None:
+        from skylight_api import data_rows
+        from skylight_api.client import _data_rows
+
+        assert _data_rows is data_rows
+        assert data_rows({"data": [{"id": 1}]}, "GET x") == [{"id": 1}]
+        with pytest.raises(SkylightAPIError, match="unexpected shape \\(list\\)"):
+            data_rows([{"id": 1}], "GET x")
+
+    def test_the_error_text_does_not_announce_the_status_twice(self) -> None:
+        sent = SkylightAPIError("PUT /api/frames/1/calendar_events/5 → 422: nope", status_code=422)
+        assert str(sent) == "PUT /api/frames/1/calendar_events/5 → 422: nope"
+        bare = SkylightAPIError("nope", status_code=502)
+        assert str(bare) == "nope (HTTP 502)"
 
 
 class TestPhotoEndpoints:
@@ -829,9 +877,7 @@ class TestPhotoEndpoints:
                 await client.delete_photo("1", bad)
         assert not m.requests
 
-    async def test_get_photo_returns_the_rows_attributes(
-        self, client: SkylightAPI
-    ) -> None:
+    async def test_get_photo_returns_the_rows_attributes(self, client: SkylightAPI) -> None:
         with aioresponses() as m:
             m.get(
                 f"{BASE_URL}/api/frames/1/messages/42",
@@ -916,9 +962,7 @@ class TestUploadCredentialValidation:
     async def test_empty_credentials_object(
         self, client: SkylightAPI, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        await self._run(
-            client, monkeypatch, {}, {"bucket": "b", "region": "r", "key_prefix": "p/"}
-        )
+        await self._run(client, monkeypatch, {}, {"bucket": "b", "region": "r", "key_prefix": "p/"})
 
     async def test_a_junk_credentials_body_is_not_echoed(self, client: SkylightAPI) -> None:
         with aioresponses() as m:
@@ -1009,9 +1053,7 @@ class TestOAuthExchanges:
         assert body["grant_type"] == "authorization_code"
         assert body["code_verifier"] == "verifier1"
 
-    async def test_code_exchange_never_echoes_a_token(
-        self, session: aiohttp.ClientSession
-    ) -> None:
+    async def test_code_exchange_never_echoes_a_token(self, session: aiohttp.ClientSession) -> None:
         for shape, body in SECRET_BODIES.items():
             with aioresponses() as m:
                 m.post(OAUTH_URL, body=body, content_type="text/html")
@@ -1054,9 +1096,7 @@ class TestRecipeEndpoints:
             ],
         }
         with aioresponses() as m:
-            m.get(
-                f"{BASE_URL}/api/frames/1/meals/recipes?include=meal_category", payload=doc
-            )
+            m.get(f"{BASE_URL}/api/frames/1/meals/recipes?include=meal_category", payload=doc)
             out = await client.get_recipes("1")
         assert out == doc  # raw document, `included` intact — the slot label lives there
 

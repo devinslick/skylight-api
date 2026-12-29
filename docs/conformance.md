@@ -7,7 +7,7 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `2c71e90` · integration @ `4ccb57d` · cli @ `1bfef8c`
+library @ `8209be9` · integration @ `4ccb57d` · cli @ `c32fc35`
 
 ## Summary
 

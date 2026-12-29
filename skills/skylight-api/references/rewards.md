@@ -81,7 +81,9 @@ Delete a reward — `DELETE /api/frames/9999999/rewards/6666666` (verified
 
 Add a Task Box item — **flat body, verified-live 2026-12-29** (skylight-cli:
 the modelled envelope answers 422 "Summary can't be blank"; a flat
-`points` key is silently ignored — the stars key is `reward_points`):
+`points` key is silently ignored — the stars key is `reward_points`; `0` is
+refused "must be greater than 0", so no stars is `null` — skylight_api
+0.3.1, 2026-12-29):
 
     POST /api/frames/9999999/task_box/items
     {"summary": "PROBE: water plants", "emoji_icon": null,
@@ -96,13 +98,17 @@ The June 2026 matrix recorded this route as FLAT `{summary, reward_points}`
 
 ## Response shapes
 
-Star balances (`getRewardPoints`): the spec declares a JSON:API list
-(`{data: [...]}`); the June 2026 capture recorded a BARE array
-`[{category_id, current_point_balance, lifetime_points_earned}]`. The
-integration's reader accepts both — a bare row keyed by `category_id`, or a
-row whose `attributes.current_point_balance` hangs off
-`relationships.category.data.id` (integration sensor, undated in source).
-A decoder written for one shape fails on the other.
+Star balances (`getRewardPoints`): a BARE array
+`[{category_id, current_point_balance, lifetime_points_earned}]` — settled
+live 2026-12-29 through skylight_api (fifteen rows). The spec once declared
+a JSON:API list here and 0.3.0's object-only reader raised on every real
+reply; 0.3.1 reads the array and the spec now says so
+(`RewardPointBalance`). The integration's reader accepts both shapes — a
+bare row keyed by `category_id`, or a JSON:API row whose
+`attributes.current_point_balance` hangs off
+`relationships.category.data.id` (integration sensor, undated in source) —
+which is why the integration never noticed. A decoder written for one shape
+fails on the other.
 
 Adjust reply: 200, the balance rows after the change (spec); the June 2026
 capture did not record it.
