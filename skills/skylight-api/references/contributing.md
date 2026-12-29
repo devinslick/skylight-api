@@ -22,7 +22,10 @@ decides.
 1. Find the operation in `references/openapi.yaml` (by path, or by
    `operationId` in `docs/conformance.md`). Update its `x-skylight-status`,
    `x-skylight-verified` (date + method) and `x-skylight-notes`; adjust the
-   schema only if the wire shape itself changed.
+   schema only if the wire shape itself changed. Edit the YAML directly —
+   `openapi.yaml` is the only canonical artifact. Never regenerate it from
+   fragment files: any fragments are an authoring leftover, and they drift
+   from the committed file after the first direct edit.
 2. Update the domain digest (`references/<domain>.md`) — the traps table and the
    testing section are what the next reader needs.
 3. Regenerate the matrix whenever a client's behaviour changed — and always
@@ -33,7 +36,7 @@ decides.
    coverage test on a branch that added or renamed a request.
 4. Run the checks and commit the three together:
 
-       openapi-spec-validator skills/skylight-api/references/openapi.yaml
+       openapi-spec-validator skills/skylight-api/references/openapi.yaml   # .venv/bin/ when not activated
        python scripts/gen_conformance.py --check
        python -m pytest tests/unit/test_spec_coverage.py
 

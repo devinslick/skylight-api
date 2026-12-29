@@ -27,3 +27,18 @@ CHORE_COMPLETE_STATUSES = frozenset({"complete", "completed"})
 
 # Bound on the ETag response cache (see SkylightAPI._etags).
 ETAG_CACHE_MAX_ENTRIES = 64
+
+# Messages — the app's text messages that render full-screen on the frame
+# (wire resource: nudges). Two headers are the DELIVERY gate: the same
+# payload without them is accepted (200) and never renders. They are scoped
+# to those routes only (see client._MESSAGE_HEADERS) because every other
+# endpoint is verified against USER_AGENT / API_VERSION above.
+MESSAGE_USER_AGENT = "SkylightMobile (web)"
+MESSAGE_API_VERSION = "2026-12-14"
+MESSAGE_ORIGIN = "https://ourskylight.com"
+MESSAGE_REFERER = "https://ourskylight.com/"
+# Read-aloud modes. `silent` is no audio; null or any other value is a 500.
+MESSAGE_VOICE_KIRK = "kirk_voice"
+MESSAGE_VOICE_PARENT = "parent_voice"
+MESSAGE_VOICE_SILENT = "silent"
+MESSAGE_VOICE_KINDS = frozenset({MESSAGE_VOICE_KIRK, MESSAGE_VOICE_PARENT, MESSAGE_VOICE_SILENT})

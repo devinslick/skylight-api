@@ -99,15 +99,59 @@ events (CRUD), source calendars, categories/family members (with each
 frame's Calendar Plus status), lists & list items, chores (fan-out create
 including undated chores, complete/uncomplete with occurrence date and time,
 delete), meals & recipes, rewards (create/redeem/adjust stars), task box,
-and photo feeds (feed, per-photo details incl. caption, delete). Media
-upload (`upload_media`) performs the full dance: short-lived S3 credentials,
-AWS SigV4-signed PUT, then registration with Skylight.
+photo feeds (feed, per-photo details incl. caption, delete), and Messages
+(text that renders full-screen on the frame: windowed list, create with
+person/device targeting, scheduling and recurrence, edit, delete, and the
+delivery ledger). Media upload (`upload_media`) performs the full dance:
+short-lived S3 credentials, AWS SigV4-signed PUT, then registration with
+Skylight.
 
 Several request shapes were captured from the Skylight web app; a few are
 inferred and marked as such in the docstrings (with notes on what a `422`
 means for them). The docstrings carry the wire knowledge — quirks like
 "the completion endpoint wants the *series* id, never the composite id" and
 "an on-demand chore must omit `instance_date` entirely" live there.
+
+Nouns follow the app's labels, not the wire slugs: `get_photos` /
+`get_photo` / `delete_photo` address the photo stream (wire `/messages`,
+the app's Photos tab), while `get_messages` / `create_message` /
+`update_message` / `delete_message` address the app's **Messages** — text
+that renders full-screen on a frame, optionally read aloud (wire
+`/nudges`).
+
+### Messages
+
+```python
+from skylight_api import message_row
+
+# Windowed list — both bounds are required on the wire; map each row:
+doc = await api.get_messages(frame_id, after="2026-12-28T00:00:00-06:00",
+                             before="2026-12-29T00:00:00-06:00")
+rows = [message_row(r) for r in doc["data"]]
+
+row = await api.create_message(
+    frame_id, "Bedtime", deliver_at="2026-12-28T19:30:00-06:00",
+    all_profiles=False, category_ids=[1234567],   # integers — the wire's type
+    all_devices=False, device_ids=["7654321"],     # strings — numbers are dropped
+    rrule="FREQ=DAILY", recurring_until="2027-01-31",
+    voice_kind="silent",
+)
+row["device_ids"]            # the bound screens — [] means the targeting did not take
+await api.update_message(frame_id, row["id"], {"rrule": None, "recurring_until": None})
+await api.delete_message(frame_id, row["id"])     # removes the whole recurring series
+ledger = await api.get_message_deliveries(frame_id, after=..., before=...)  # what rendered
+```
+
+Every Messages route carries the two headers that gate delivery
+(`User-Agent: SkylightMobile (web)` and `Skylight-Api-Version: 2026-12-14`,
+plus the web app's `Origin`/`Referer`) — the same payload without them is
+accepted and never renders. Other endpoints keep their own verified
+headers. `deliver_at` must carry an offset (a naive timestamp is stored as
+UTC; a timezone-aware `datetime` is accepted too), `voice_kind` is
+`kirk_voice` / `parent_voice` / `silent` (`None` is a 500), and the library
+refuses the wire's silent slips locally: a string `category_ids`, a numeric
+`device_ids`, a missing targeting flag, or an array beside the flag that
+replaces it.
 
 ### ETag caching
 

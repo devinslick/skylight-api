@@ -7,14 +7,14 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `fa6a1d1` · integration @ `4ccb57d` · cli @ `ff886ba`
+library @ `dbd38c9` · integration @ `4ccb57d` · cli @ `ff886ba`
 
 ## Summary
 
 - spec operations: 71
-- performed by the library: 56; by the integration: 56; by skylight-cli: 58
+- performed by the library: 61; by the integration: 56; by skylight-cli: 58
 
-Operations no client performs yet: `DELETE /api/frames/{}/meals/sittings/{}/instances/{}`, `DELETE /api/frames/{}/task_box/items/{}`, `GET /api/frames/{}/nudge_deliveries`, `GET /api/plus_access`, `PATCH /api/frames/{}/meals/categories/{}`, `PUT /api/frames/{}/meals/sittings/{}/instances/{}`, `PUT /api/frames/{}/task_box/items/{}`
+Operations no client performs yet: `DELETE /api/frames/{}/meals/sittings/{}/instances/{}`, `DELETE /api/frames/{}/task_box/items/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/meals/categories/{}`, `PUT /api/frames/{}/meals/sittings/{}/instances/{}`, `PUT /api/frames/{}/task_box/items/{}`
 
 Client operations the spec does not model (must be empty): none
 
@@ -67,14 +67,14 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/meals/sittings` | `createMealSitting` | verified-live | ✓ `create_meal_sitting` | ✓ `create_meal_sitting` | ✓ `meals.blood` |
 | DELETE `/api/frames/{}/meals/sittings/{}/instances/{}` | `deleteMealSitting` | captured | — | — | — |
 | PUT `/api/frames/{}/meals/sittings/{}/instances/{}` | `updateMealSitting` | captured | — | — | — |
-| GET `/api/frames/{}/messages` | `listPhotos` | verified-live | ✓ `get_messages` | ✓ `get_messages` | ✓ `devices.blood` |
-| DELETE `/api/frames/{}/messages/{}` | `deletePhoto` | verified-live | ✓ `delete_message` | ✓ `delete_message` | ✓ `devices.blood` |
-| GET `/api/frames/{}/messages/{}` | `getPhoto` | verified-live | ✓ `get_message` | ✓ `get_message` | ✓ `devices.blood` |
-| GET `/api/frames/{}/nudge_deliveries` | `listMessageDeliveries` | verified-live | — | — | — |
-| GET `/api/frames/{}/nudges` | `listMessages` | verified-live | — | — | ✓ `main.blood`, `messages.blood` |
-| POST `/api/frames/{}/nudges` | `createMessage` | verified-live | — | — | ✓ `messages.blood` |
-| DELETE `/api/frames/{}/nudges/{}` | `deleteMessage` | verified-live | — | — | ✓ `messages.blood` |
-| PATCH `/api/frames/{}/nudges/{}` | `updateMessage` | verified-live | — | — | ✓ `messages.blood` |
+| GET `/api/frames/{}/messages` | `listPhotos` | verified-live | ✓ `get_photos` | ✓ `get_messages` | ✓ `devices.blood` |
+| DELETE `/api/frames/{}/messages/{}` | `deletePhoto` | verified-live | ✓ `delete_photo` | ✓ `delete_message` | ✓ `devices.blood` |
+| GET `/api/frames/{}/messages/{}` | `getPhoto` | verified-live | ✓ `get_photo` | ✓ `get_message` | ✓ `devices.blood` |
+| GET `/api/frames/{}/nudge_deliveries` | `listMessageDeliveries` | verified-live | ✓ `get_message_deliveries` | — | — |
+| GET `/api/frames/{}/nudges` | `listMessages` | verified-live | ✓ `get_messages` | — | ✓ `main.blood`, `messages.blood` |
+| POST `/api/frames/{}/nudges` | `createMessage` | verified-live | ✓ `create_message` | — | ✓ `messages.blood` |
+| DELETE `/api/frames/{}/nudges/{}` | `deleteMessage` | verified-live | ✓ `delete_message` | — | ✓ `messages.blood` |
+| PATCH `/api/frames/{}/nudges/{}` | `updateMessage` | verified-live | ✓ `update_message` | — | ✓ `messages.blood` |
 | GET `/api/frames/{}/reward_points` | `getRewardPoints` | verified-live | ✓ `get_reward_points` | ✓ `get_reward_points` | ✓ `rewards.blood` |
 | POST `/api/frames/{}/reward_points` | `adjustRewardPoints` | captured | ✓ `adjust_reward_points` | ✓ `adjust_reward_points` | ✓ `rewards.blood` |
 | GET `/api/frames/{}/rewards` | `listRewards` | verified-live | ✓ `get_rewards` | ✓ `get_rewards` | ✓ `rewards.blood` |

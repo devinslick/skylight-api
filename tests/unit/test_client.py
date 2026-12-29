@@ -396,8 +396,14 @@ class TestPathSafety:
 
     @pytest.mark.parametrize(
         "good",
-        ("/api/frames/1", "/api/frames/1/devices", "/api/frames/1/chores/create_multiple",
-         "/api/frames/1/meals/recipes/12345-2026-11-11-1400/add_to_grocery_list"),
+        (
+            "/api/frames/1",
+            "/api/frames/1/devices",
+            "/api/frames/1/chores/create_multiple",
+            "/api/frames/1/meals/recipes/12345-2026-11-11-1400/add_to_grocery_list",
+            "/api/frames/1/nudges/555001",
+            "/api/frames/1/nudge_deliveries",
+        ),
     )
     async def test_every_real_path_shape_passes_the_boundary(self, good: str) -> None:
         assert _PATH_RE.fullmatch(good)
@@ -792,24 +798,38 @@ class TestWireShapeCorrections:
         assert body["data"]["attributes"]["reward_points"] == 5
 
 
-class TestMessageEndpoints:
-    async def test_delete_message_deletes_the_message_resource(
+class TestPhotoEndpoints:
+    """The photo stream is `photos` here even though its wire resource is
+    /messages — nouns follow the app's labels (skylight-cli made the same
+    cut in v0.5.0). The app's Messages feature is the /nudges resource:
+    tests/unit/test_messages.py."""
+
+    async def test_get_photos_reads_the_wire_message_feed(self, client: SkylightAPI) -> None:
+        with aioresponses() as m:
+            m.get(
+                f"{BASE_URL}/api/frames/1/messages?page_token=__START__",
+                payload={"data": []},
+            )
+            assert await client.get_photos("1") == {"data": []}
+        assert len(m.requests) == 1
+
+    async def test_delete_photo_deletes_the_wire_message_resource(
         self, client: SkylightAPI
     ) -> None:
         with aioresponses() as m:
             m.delete(f"{BASE_URL}/api/frames/1/messages/42", body="")
-            assert await client.delete_message("1", "42") is None
+            assert await client.delete_photo("1", "42") is None
 
     @pytest.mark.parametrize("bad", ("../frames/other/messages/1", "..", "1?x=1"))
-    async def test_a_traversal_message_id_never_becomes_a_request(
+    async def test_a_traversal_photo_id_never_becomes_a_request(
         self, client: SkylightAPI, bad: str
     ) -> None:
         with aioresponses() as m:
             with pytest.raises(SkylightAPIError, match="not an identifier"):
-                await client.delete_message("1", bad)
+                await client.delete_photo("1", bad)
         assert not m.requests
 
-    async def test_get_message_returns_the_rows_attributes(
+    async def test_get_photo_returns_the_rows_attributes(
         self, client: SkylightAPI
     ) -> None:
         with aioresponses() as m:
@@ -823,7 +843,7 @@ class TestMessageEndpoints:
                     }
                 },
             )
-            attrs = await client.get_message("1", "42")
+            attrs = await client.get_photo("1", "42")
         assert attrs == {"caption": "Sunday brunch", "sender_name": "Grandma"}
 
     @pytest.mark.parametrize(
@@ -842,7 +862,7 @@ class TestMessageEndpoints:
         with aioresponses() as m:
             m.get(f"{BASE_URL}/api/frames/1/messages/42", payload=doc)
             with pytest.raises(SkylightAPIError, match="unexpected shape"):
-                await client.get_message("1", "42")
+                await client.get_photo("1", "42")
 
 
 class TestUploadCredentialValidation:
