@@ -53,7 +53,7 @@ info:
     sub-resource take the bare series id.
   contact:
     name: Devin Slick
-    url: https://github.com/devinslick/skylight-api
+    url: https://github.com/skylight-community/skylight-api
   license:
     name: MIT
 
