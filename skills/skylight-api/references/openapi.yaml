@@ -2087,12 +2087,12 @@ paths:
     put:
       operationId: renameFrame
       tags: [frames]
-      summary: Rename a frame — rejected 422 on frames with an activated display
-      x-skylight-status: verified-live
-      x-skylight-verified: "2026-08-08 (pyskylight live write tests)"
+      summary: "Rename a frame — DISPUTED: 404 Record not found on an activated-display frame (2026-12-30)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Works on a frame with no activated display.
-        - On a frame with an activated display, returns 422 "Contact help@myskylight.com to rename this device".
+        - pyskylight verified the write live on 2026-08-08 (works on a frame with no activated display; 422 "Contact help@myskylight.com to rename this device" on an activated one).
+        - "CONTRADICTED 2026-12-30 (skylight-cli wave-1 probe): PUT {name} on the family frame (an activated Calendar Plus display) answers 404 {\"errors\":[\"Record not found\"]} under both client identities (2026-05-01 browser UA and the 2026-12-14 gate). The route is routed (an app-level record 404, not a routing miss). Settling probe: rename from the web app while captured, or probe an unactivated frame."
       requestBody:
         required: true
         content:
@@ -2278,14 +2278,11 @@ paths:
     get:
       operationId: searchCalendarEvents
       tags: [calendar]
-      summary: Search calendar events by text
-      x-skylight-status: verified-live
-      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
-      parameters:
-        - name: q
-          in: query
-          required: true
-          schema: { type: string }
+      summary: "Search calendar events by text — DISPUTED: the documented q param is refused on the current API"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
+      x-skylight-notes:
+        - "CONTRADICTED 2026-12-30 (skylight-cli wave-1 probe): GET with ?q=<text> answers 422 \"Search query is required.\" — as do query=, search=, term=, text=, Q=, q with a timezone param, and a JSON body {q} (GET; POST is 404 not routed). Both claims stand: pyskylight verified ?q live on 2026-08-07; the current API refuses every variant tried. Settling probe: a HAR capture of the web app's search (or an app-bundle grep for the search request). skylight-cli ships the verb against ?q so a server-side fix needs no client change."
       responses:
         '200':
           description: Matching calendar event rows
@@ -2438,7 +2435,9 @@ paths:
       tags: [calendar]
       summary: Connected external calendar accounts (Google, Apple, etc.)
       x-skylight-status: verified-live
-      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification); shape re-read 2026-12-30 (skylight-cli)"
+      x-skylight-notes:
+        - "Account rows carry attributes.email, attributes.provider and attributes.active_calendars (an array of {id, name, role, editable}) — NOT the label/kind shape of the source-calendars route (re-read 2026-12-30, skylight-cli)."
       responses:
         '200':
           description: Connected calendar account rows
@@ -2880,11 +2879,11 @@ paths:
     get:
       operationId: listPhotoIds
       tags: [photos]
-      summary: List all photo/message ids on a frame (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: List photo/message ids on a frame
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-1 probe): {data: [{id, type: \"id\"}]} — 30 rows by default, the feed's pagination shape."
       responses:
         '200':
           description: All photo ids on the frame
@@ -2924,10 +2923,10 @@ paths:
       operationId: updatePhotoCaption
       tags: [photos]
       summary: Update a photo's caption
-      x-skylight-status: captured
-      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Flat PUT body with caption string.
+        - Flat PUT body with caption string. "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-1 probe): PUT {caption} answered 200, the echo and a feed re-read carried it, and the original caption restored cleanly."
       requestBody:
         required: true
         content:

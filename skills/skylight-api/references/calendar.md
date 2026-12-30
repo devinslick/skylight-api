@@ -49,6 +49,16 @@ questions where they disagree with the spec.
   source (verified once 2026-12-15). Stop and report when that happens;
   recovery is the vault skill's procedure (`scripts/build_restore_ics.py`).
 
+- Calendar ACCOUNTS (`listCalendarAccounts`, `GET /calendars`): rows carry
+  `attributes.email`, `provider` and `active_calendars` ({id, name, role,
+  editable}) — not the source-calendars' label/kind shape (re-read
+  2026-12-30, skylight-cli).
+- Event SEARCH (`searchCalendarEvents`) is **disputed 2026-12-30**: the
+  documented `?q=` is refused 422 ("Search query is required.") along with
+  every variant tried (query/search/term/text/Q, a JSON body; POST is 404).
+  pyskylight verified `?q` on 2026-08-07 — the two claims stand until a web
+  app HAR or bundle grep settles it.
+
 ## Request shapes
 
 Window read — `date_min` / `date_max` required dates; `timezone` an IANA name (verified 2026-12-15):

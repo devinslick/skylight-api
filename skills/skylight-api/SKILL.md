@@ -47,3 +47,6 @@ probe discipline).
   renders.
 - Ids are opaque `[A-Za-z0-9_-]` tokens; a request path is built from id-safe
   segments only.
+- Nouns follow the app's labels in every client, never the wire slug: the
+  app's Messages is `messages` (wire `nudges`) and the photo stream is `photos`
+  (wire `/messages`). Name a new surface by what the app calls it.

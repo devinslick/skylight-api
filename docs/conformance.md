@@ -7,14 +7,14 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `8209be9` · integration @ `4ccb57d` · cli @ `c32fc35`
+library @ `2b2b416` · integration @ `4ccb57d` · cli @ `cae3ef7`
 
 ## Summary
 
 - spec operations: 142
-- performed by the library: 63; by the integration: 56; by skylight-cli: 61
+- performed by the library: 63; by the integration: 58; by skylight-cli: 73
 
-Operations no client performs yet: `DELETE /api/frames/{}/albums/{}`, `DELETE /api/frames/{}/categories/{}`, `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/meals/sittings/{}/instances/{}`, `DELETE /api/frames/{}/messages/{}/comments/{}`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/calendar`, `GET /api/frames/photo`, `GET /api/frames/{}/calendar_events/countdowns`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/calendar_events/search`, `GET /api/frames/{}/calendars`, `GET /api/frames/{}/categories/{}`, `GET /api/frames/{}/chores/all`, `GET /api/frames/{}/chores/search`, `GET /api/frames/{}/devices/{}/device_config`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/event_notification_settings`, `GET /api/frames/{}/household_config`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/lists/{}/list_items`, `GET /api/frames/{}/messages/all_ids`, `GET /api/frames/{}/messages/{}/comments`, `GET /api/frames/{}/messages/{}/likes`, `GET /api/frames/{}/nudge_notification_settings`, `GET /api/frames/{}/rewards/{}`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/frames/{}/task_notification_settings`, `GET /api/frames/{}/users`, `GET /api/plus_access`, `GET /api/reminder_profile`, `GET /api/user`, `PATCH /api/frames/{}/albums/{}`, `PATCH /api/frames/{}/devices/{}/device_config`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/household_config`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/nudge_notification_settings`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/frames/{}/task_notification_settings`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/albums`, `POST /api/frames/{}/albums/add_to`, `POST /api/frames/{}/albums/remove_from`, `POST /api/frames/{}/categories`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/chores/{}/move`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/comments`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/categories/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/event_notification_settings`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/meals/sittings/{}/instances/{}`, `PUT /api/frames/{}/messages/{}/caption`, `PUT /api/frames/{}/rename`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/reminder_profile`, `PUT /api/user`
+Operations no client performs yet: `DELETE /api/frames/{}/albums/{}`, `DELETE /api/frames/{}/categories/{}`, `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/messages/{}/comments/{}`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/calendar`, `GET /api/frames/photo`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/categories/{}`, `GET /api/frames/{}/chores/all`, `GET /api/frames/{}/chores/search`, `GET /api/frames/{}/devices/{}/device_config`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/event_notification_settings`, `GET /api/frames/{}/household_config`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/messages/{}/comments`, `GET /api/frames/{}/messages/{}/likes`, `GET /api/frames/{}/nudge_notification_settings`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/frames/{}/task_notification_settings`, `GET /api/frames/{}/users`, `GET /api/plus_access`, `GET /api/reminder_profile`, `GET /api/user`, `PATCH /api/frames/{}/albums/{}`, `PATCH /api/frames/{}/devices/{}/device_config`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/household_config`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/nudge_notification_settings`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/frames/{}/task_notification_settings`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/albums`, `POST /api/frames/{}/albums/add_to`, `POST /api/frames/{}/albums/remove_from`, `POST /api/frames/{}/categories`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/chores/{}/move`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/comments`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/categories/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/event_notification_settings`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/reminder_profile`, `PUT /api/user`
 
 Client operations the spec does not model (must be empty): none
 
@@ -22,80 +22,80 @@ Client operations the spec does not model (must be empty): none
 
 | Operation | Id | Status | library | integration | cli |
 |---|---|---|---|---|---|
-| GET `/api/activities` | `listActivities` | verified-live | — | n/a | n/a |
+| GET `/api/activities` | `listActivities` | verified-live | — | — | — |
 | GET `/api/avatars` | `listAvatars` | verified-live | ✓ `get_avatars` | ✓ `get_avatars` | ✓ `devices.blood` |
 | GET `/api/colors` | `listColors` | verified-live | ✓ `get_colors` | ✓ `get_colors` | ✓ `devices.blood` |
 | GET `/api/frames` | `listFrames` | verified-live | ✓ `get_frames` | ✓ `get_frames` | ✓ `frames.blood` |
-| GET `/api/frames/calendar` | `listCalendarFrames` | verified-live | — | n/a | n/a |
-| GET `/api/frames/photo` | `listPhotoFrames` | verified-live | — | n/a | n/a |
-| GET `/api/frames/{}` | `getFrame` | verified-live | ✓ `get_frame` | ✓ `get_frame` | — |
-| PUT `/api/frames/{}` | `updateFrame` | verified-live | — | n/a | n/a |
+| GET `/api/frames/calendar` | `listCalendarFrames` | verified-live | — | — | — |
+| GET `/api/frames/photo` | `listPhotoFrames` | verified-live | — | — | — |
+| GET `/api/frames/{}` | `getFrame` | verified-live | ✓ `get_frame` | ✓ `get_frame` | ✓ `frames.blood` |
+| PUT `/api/frames/{}` | `updateFrame` | verified-live | — | — | — |
 | GET `/api/frames/{}/albums` | `listAlbums` | verified-live | ✓ `get_albums` | ✓ `get_albums` | ✓ `devices.blood` |
-| POST `/api/frames/{}/albums` | `createAlbum` | verified-live | — | n/a | n/a |
-| POST `/api/frames/{}/albums/add_to` | `addPhotosToAlbum` | captured | — | n/a | n/a |
-| POST `/api/frames/{}/albums/remove_from` | `removePhotosFromAlbum` | captured | — | n/a | n/a |
-| DELETE `/api/frames/{}/albums/{}` | `deleteAlbum` | verified-live | — | n/a | n/a |
-| PATCH `/api/frames/{}/albums/{}` | `updateAlbum` | captured | — | n/a | n/a |
+| POST `/api/frames/{}/albums` | `createAlbum` | verified-live | — | — | — |
+| POST `/api/frames/{}/albums/add_to` | `addPhotosToAlbum` | captured | — | — | — |
+| POST `/api/frames/{}/albums/remove_from` | `removePhotosFromAlbum` | captured | — | — | — |
+| DELETE `/api/frames/{}/albums/{}` | `deleteAlbum` | verified-live | — | — | — |
+| PATCH `/api/frames/{}/albums/{}` | `updateAlbum` | captured | — | — | — |
 | GET `/api/frames/{}/calendar_events` | `listCalendarEvents` | verified-live | ✓ `get_calendar_events` | ✓ `get_calendar_events` | ✓ `calendar.blood` |
 | POST `/api/frames/{}/calendar_events` | `createCalendarEvent` | captured | ✓ `create_calendar_event` | ✓ `create_calendar_event` | ✓ `calendar.blood` |
-| GET `/api/frames/{}/calendar_events/countdowns` | `listCountdowns` | verified-live | — | n/a | n/a |
-| GET `/api/frames/{}/calendar_events/recent_invited_emails` | `listRecentInvitedEmails` | captured | — | n/a | n/a |
-| GET `/api/frames/{}/calendar_events/search` | `searchCalendarEvents` | verified-live | — | n/a | n/a |
+| GET `/api/frames/{}/calendar_events/countdowns` | `listCountdowns` | verified-live | — | — | ✓ `calendar.blood` |
+| GET `/api/frames/{}/calendar_events/recent_invited_emails` | `listRecentInvitedEmails` | captured | — | — | — |
+| GET `/api/frames/{}/calendar_events/search` | `searchCalendarEvents` | disputed | — | — | ✓ `calendar.blood` |
 | DELETE `/api/frames/{}/calendar_events/{}` | `deleteCalendarEvent` | verified-live | ✓ `delete_calendar_event` | ✓ `delete_calendar_event` | ✓ `calendar.blood` |
 | PATCH `/api/frames/{}/calendar_events/{}` | `updateCalendarEventPatch` | verified-live | — | — | ✓ `calendar.blood` |
 | PUT `/api/frames/{}/calendar_events/{}` | `updateCalendarEvent` | captured | ✓ `update_calendar_event` | ✓ `update_calendar_event` | — |
-| GET `/api/frames/{}/calendars` | `listCalendarAccounts` | verified-live | — | n/a | n/a |
+| GET `/api/frames/{}/calendars` | `listCalendarAccounts` | verified-live | — | — | ✓ `calendar.blood` |
 | GET `/api/frames/{}/categories` | `listCategories` | verified-live | ✓ `get_categories` | ✓ `get_categories` | ✓ `calendar.blood` |
-| POST `/api/frames/{}/categories` | `createCategory` | verified-live | — | n/a | n/a |
-| DELETE `/api/frames/{}/categories/{}` | `deleteCategory` | verified-live | — | n/a | n/a |
-| GET `/api/frames/{}/categories/{}` | `getCategory` | verified-live | — | n/a | n/a |
-| PUT `/api/frames/{}/categories/{}` | `updateCategory` | verified-live | — | n/a | n/a |
+| POST `/api/frames/{}/categories` | `createCategory` | verified-live | — | — | — |
+| DELETE `/api/frames/{}/categories/{}` | `deleteCategory` | verified-live | — | — | — |
+| GET `/api/frames/{}/categories/{}` | `getCategory` | verified-live | — | — | — |
+| PUT `/api/frames/{}/categories/{}` | `updateCategory` | verified-live | — | — | — |
 | GET `/api/frames/{}/chores` | `listChores` | verified-live | ✓ `get_chores` | ✓ `get_chores` | ✓ `chores.blood` |
-| POST `/api/frames/{}/chores` | `createChore` | verified-live | — | n/a | n/a |
-| GET `/api/frames/{}/chores/all` | `listAllChores` | verified-live | — | n/a | n/a |
+| POST `/api/frames/{}/chores` | `createChore` | verified-live | — | — | — |
+| GET `/api/frames/{}/chores/all` | `listAllChores` | verified-live | — | — | — |
 | POST `/api/frames/{}/chores/create_multiple` | `createChores` | verified-live | ✓ `create_chores` | ✓ `create_chores` | ✓ `chores.blood` |
-| POST `/api/frames/{}/chores/destroy_multiple` | `bulkDeleteChores` | captured | — | n/a | n/a |
-| GET `/api/frames/{}/chores/search` | `searchChores` | verified-live | — | n/a | n/a |
+| POST `/api/frames/{}/chores/destroy_multiple` | `bulkDeleteChores` | captured | — | — | — |
+| GET `/api/frames/{}/chores/search` | `searchChores` | verified-live | — | — | — |
 | DELETE `/api/frames/{}/chores/{}` | `deleteChore` | verified-live | ✓ `delete_chore` | ✓ `delete_chore` | ✓ `chores.blood` |
 | PUT `/api/frames/{}/chores/{}` | `updateChore` | verified-live | ✓ `update_chore` | ✓ `update_chore` | ✓ `chores.blood` |
 | PUT `/api/frames/{}/chores/{}/completions` | `setChoreCompletion` | verified-live | ✓ `complete_chore`, `uncomplete_chore` | ✓ `complete_chore`, `uncomplete_chore` | ✓ `chores.blood` |
-| POST `/api/frames/{}/chores/{}/move` | `moveChore` | verified-live | — | n/a | n/a |
+| POST `/api/frames/{}/chores/{}/move` | `moveChore` | verified-live | — | — | — |
 | GET `/api/frames/{}/devices` | `listDevices` | verified-live | ✓ `get_devices` | ✓ `get_devices` | ✓ `devices.blood` |
-| DELETE `/api/frames/{}/devices/{}` | `deleteDevice` | captured | — | n/a | n/a |
+| DELETE `/api/frames/{}/devices/{}` | `deleteDevice` | captured | — | — | — |
 | GET `/api/frames/{}/devices/{}` | `getDevice` | verified-live | — | — | ✓ `devices.blood` |
 | PATCH `/api/frames/{}/devices/{}` | `updateDevice` | verified-live | ✓ `patch_device` | ✓ `patch_device` | ✓ `devices.blood` |
-| PUT `/api/frames/{}/devices/{}` | `updateDevicePut` | verified-live | — | n/a | n/a |
+| PUT `/api/frames/{}/devices/{}` | `updateDevicePut` | verified-live | — | — | — |
 | GET `/api/frames/{}/devices/{}/alarms` | `listAlarms` | verified-live | ✓ `get_alarms` | ✓ `get_alarms` | ✓ `devices.blood` |
-| POST `/api/frames/{}/devices/{}/alarms` | `createAlarm` | verified-live | ✓ (action route) | n/a | n/a |
-| DELETE `/api/frames/{}/devices/{}/alarms/{}` | `deleteAlarm` | captured | — | n/a | n/a |
+| POST `/api/frames/{}/devices/{}/alarms` | `createAlarm` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
+| DELETE `/api/frames/{}/devices/{}/alarms/{}` | `deleteAlarm` | captured | — | — | — |
 | PATCH `/api/frames/{}/devices/{}/alarms/{}` | `updateAlarm` | verified-live | ✓ `patch_alarm` | ✓ `patch_alarm` | ✓ `devices.blood` |
-| GET `/api/frames/{}/devices/{}/device_config` | `getDeviceConfig` | captured | — | n/a | n/a |
-| PATCH `/api/frames/{}/devices/{}/device_config` | `updateDeviceConfig` | captured | — | n/a | n/a |
+| GET `/api/frames/{}/devices/{}/device_config` | `getDeviceConfig` | captured | — | — | — |
+| PATCH `/api/frames/{}/devices/{}/device_config` | `updateDeviceConfig` | captured | — | — | — |
 | POST `/api/frames/{}/devices/{}/end_sleep` | `endSleep` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
-| GET `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `listSleepScheduleBlocks` | captured | — | n/a | n/a |
-| POST `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `createSleepScheduleBlock` | captured | ✓ (action route) | n/a | n/a |
-| DELETE `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `deleteSleepScheduleBlock` | captured | — | n/a | n/a |
-| PATCH `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `updateSleepScheduleBlock` | captured | — | n/a | n/a |
+| GET `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `listSleepScheduleBlocks` | captured | — | — | — |
+| POST `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `createSleepScheduleBlock` | captured | ✓ (action route) | ✓ (action route) | ✓ (action route) |
+| DELETE `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `deleteSleepScheduleBlock` | captured | — | — | — |
+| PATCH `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `updateSleepScheduleBlock` | captured | — | — | — |
 | POST `/api/frames/{}/devices/{}/start_sleep` | `startSleep` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
-| GET `/api/frames/{}/event_notification_settings` | `getEventNotificationSettings` | verified-live | — | n/a | n/a |
-| PUT `/api/frames/{}/event_notification_settings` | `updateEventNotificationSettings` | captured | — | n/a | n/a |
-| GET `/api/frames/{}/household_config` | `getHouseholdConfig` | verified-live | — | n/a | n/a |
-| PATCH `/api/frames/{}/household_config` | `updateHouseholdConfig` | verified-live | — | n/a | n/a |
-| GET `/api/frames/{}/linked_task_groups/{}` | `getLinkedTaskGroup` | captured | — | n/a | n/a |
+| GET `/api/frames/{}/event_notification_settings` | `getEventNotificationSettings` | verified-live | — | — | — |
+| PUT `/api/frames/{}/event_notification_settings` | `updateEventNotificationSettings` | captured | — | — | — |
+| GET `/api/frames/{}/household_config` | `getHouseholdConfig` | verified-live | — | — | — |
+| PATCH `/api/frames/{}/household_config` | `updateHouseholdConfig` | verified-live | — | — | — |
+| GET `/api/frames/{}/linked_task_groups/{}` | `getLinkedTaskGroup` | captured | — | — | — |
 | GET `/api/frames/{}/lists` | `listLists` | verified-live | ✓ `get_lists` | ✓ `get_lists` | ✓ `lists.blood` |
 | POST `/api/frames/{}/lists` | `createList` | verified-live | ✓ `create_list` | ✓ `create_list` | ✓ `lists.blood` |
 | DELETE `/api/frames/{}/lists/{}` | `deleteList` | verified-live | ✓ `delete_list` | ✓ `delete_list` | ✓ `lists.blood` |
-| GET `/api/frames/{}/lists/{}` | `getList` | verified-live | ✓ `get_list_items` | ✓ `get_list_items` | ✓ `lists.blood` |
+| GET `/api/frames/{}/lists/{}` | `getList` | verified-live | ✓ `get_list_items` | ✓ `get_list_items` | — |
 | PATCH `/api/frames/{}/lists/{}` | `updateListPatch` | verified-live | — | — | ✓ `lists.blood` |
 | PUT `/api/frames/{}/lists/{}` | `updateList` | verified-live | ✓ `update_list` | ✓ `update_list` | — |
-| GET `/api/frames/{}/lists/{}/list_items` | `listListItems` | verified-live | — | n/a | n/a |
+| GET `/api/frames/{}/lists/{}/list_items` | `listListItems` | verified-live | — | — | ✓ `lists.blood` |
 | POST `/api/frames/{}/lists/{}/list_items` | `addListItem` | verified-live | ✓ `add_list_item` | ✓ `add_list_item` | ✓ `lists.blood` |
-| DELETE `/api/frames/{}/lists/{}/list_items/bulk_destroy` | `bulkDeleteListItems` | verified-live | — | n/a | n/a |
-| PUT `/api/frames/{}/lists/{}/list_items/bulk_update_section` | `bulkUpdateListItemsSection` | captured | — | n/a | n/a |
+| DELETE `/api/frames/{}/lists/{}/list_items/bulk_destroy` | `bulkDeleteListItems` | verified-live | — | — | — |
+| PUT `/api/frames/{}/lists/{}/list_items/bulk_update_section` | `bulkUpdateListItemsSection` | captured | — | — | — |
 | DELETE `/api/frames/{}/lists/{}/list_items/{}` | `deleteListItem` | verified-live | ✓ `delete_list_item` | ✓ `delete_list_item` | ✓ `lists.blood` |
 | PATCH `/api/frames/{}/lists/{}/list_items/{}` | `updateListItemPatch` | verified-live | — | — | ✓ `lists.blood` |
 | PUT `/api/frames/{}/lists/{}/list_items/{}` | `updateListItem` | verified-live | ✓ `update_list_item` | ✓ `update_list_item` | — |
-| POST `/api/frames/{}/lists/{}/list_items/{}/move` | `moveListItem` | captured | — | n/a | n/a |
+| POST `/api/frames/{}/lists/{}/list_items/{}/move` | `moveListItem` | captured | — | — | — |
 | GET `/api/frames/{}/meals/categories` | `listMealCategories` | verified-live | ✓ `get_meal_categories` | ✓ `get_meal_categories` | ✓ `meals.blood` |
 | PATCH `/api/frames/{}/meals/categories/{}` | `updateMealCategory` | captured | — | — | — |
 | GET `/api/frames/{}/meals/recipes` | `listRecipes` | verified-live | ✓ `get_recipes` | ✓ `get_recipes` | ✓ `meals.blood` |
@@ -106,61 +106,61 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/meals/recipes/{}/add_to_grocery_list` | `addRecipeToGroceryList` | verified-live | ✓ `add_recipe_to_grocery_list` | ✓ `add_recipe_to_grocery_list` | ✓ `meals.blood` |
 | GET `/api/frames/{}/meals/sittings` | `listMealSittings` | verified-live | ✓ `get_meals` | ✓ `get_meals` | ✓ `meals.blood` |
 | POST `/api/frames/{}/meals/sittings` | `createMealSitting` | verified-live | ✓ `create_meal_sitting` | ✓ `create_meal_sitting` | ✓ `meals.blood` |
-| DELETE `/api/frames/{}/meals/sittings/{}/instances/{}` | `deleteMealSitting` | verified-live | — | — | — |
-| PUT `/api/frames/{}/meals/sittings/{}/instances/{}` | `updateMealSitting` | verified-live | — | — | — |
+| DELETE `/api/frames/{}/meals/sittings/{}/instances/{}` | `deleteMealSitting` | verified-live | — | — | ✓ `meals.blood` |
+| PUT `/api/frames/{}/meals/sittings/{}/instances/{}` | `updateMealSitting` | verified-live | — | — | ✓ `meals.blood` |
 | GET `/api/frames/{}/messages` | `listPhotos` | verified-live | ✓ `get_photos` | ✓ `get_messages` | ✓ `devices.blood` |
-| GET `/api/frames/{}/messages/all_ids` | `listPhotoIds` | captured | — | n/a | n/a |
-| POST `/api/frames/{}/messages/destroy_multiple` | `bulkDeletePhotos` | captured | — | n/a | n/a |
+| GET `/api/frames/{}/messages/all_ids` | `listPhotoIds` | verified-live | — | — | ✓ `devices.blood` |
+| POST `/api/frames/{}/messages/destroy_multiple` | `bulkDeletePhotos` | captured | — | — | — |
 | DELETE `/api/frames/{}/messages/{}` | `deletePhoto` | verified-live | ✓ `delete_photo` | ✓ `delete_message` | ✓ `devices.blood` |
 | GET `/api/frames/{}/messages/{}` | `getPhoto` | verified-live | ✓ `get_photo` | ✓ `get_message` | ✓ `devices.blood` |
-| PUT `/api/frames/{}/messages/{}/caption` | `updatePhotoCaption` | captured | — | n/a | n/a |
-| GET `/api/frames/{}/messages/{}/comments` | `listPhotoComments` | captured | — | n/a | n/a |
-| POST `/api/frames/{}/messages/{}/comments` | `createPhotoComment` | captured | — | n/a | n/a |
-| DELETE `/api/frames/{}/messages/{}/comments/{}` | `deletePhotoComment` | captured | — | n/a | n/a |
-| POST `/api/frames/{}/messages/{}/copy_to_frames` | `copyPhotoToFrames` | captured | — | n/a | n/a |
-| GET `/api/frames/{}/messages/{}/likes` | `listPhotoLikes` | captured | — | n/a | n/a |
+| PUT `/api/frames/{}/messages/{}/caption` | `updatePhotoCaption` | verified-live | — | — | ✓ `devices.blood` |
+| GET `/api/frames/{}/messages/{}/comments` | `listPhotoComments` | captured | — | — | — |
+| POST `/api/frames/{}/messages/{}/comments` | `createPhotoComment` | captured | — | — | — |
+| DELETE `/api/frames/{}/messages/{}/comments/{}` | `deletePhotoComment` | captured | — | — | — |
+| POST `/api/frames/{}/messages/{}/copy_to_frames` | `copyPhotoToFrames` | captured | — | — | — |
+| GET `/api/frames/{}/messages/{}/likes` | `listPhotoLikes` | captured | — | — | — |
 | GET `/api/frames/{}/nudge_deliveries` | `listMessageDeliveries` | verified-live | ✓ `get_message_deliveries` | — | ✓ `main.blood`, `messages.blood` |
-| GET `/api/frames/{}/nudge_notification_settings` | `getMessageNotificationSettings` | captured | — | n/a | n/a |
-| PATCH `/api/frames/{}/nudge_notification_settings` | `updateMessageNotificationSettings` | inferred | — | n/a | n/a |
+| GET `/api/frames/{}/nudge_notification_settings` | `getMessageNotificationSettings` | captured | — | — | — |
+| PATCH `/api/frames/{}/nudge_notification_settings` | `updateMessageNotificationSettings` | inferred | — | — | — |
 | GET `/api/frames/{}/nudges` | `listMessages` | verified-live | ✓ `get_messages` | — | ✓ `main.blood`, `messages.blood` |
 | POST `/api/frames/{}/nudges` | `createMessage` | verified-live | ✓ `create_message` | — | ✓ `messages.blood` |
 | DELETE `/api/frames/{}/nudges/{}` | `deleteMessage` | verified-live | ✓ `delete_message` | — | ✓ `messages.blood` |
 | PATCH `/api/frames/{}/nudges/{}` | `updateMessage` | verified-live | ✓ `update_message` | — | ✓ `messages.blood` |
-| PUT `/api/frames/{}/rename` | `renameFrame` | verified-live | — | n/a | n/a |
+| PUT `/api/frames/{}/rename` | `renameFrame` | disputed | — | — | ✓ `frames.blood` |
 | GET `/api/frames/{}/reward_points` | `getRewardPoints` | verified-live | ✓ `get_reward_points` | ✓ `get_reward_points` | ✓ `rewards.blood` |
 | POST `/api/frames/{}/reward_points` | `adjustRewardPoints` | captured | ✓ `adjust_reward_points` | ✓ `adjust_reward_points` | ✓ `rewards.blood` |
 | GET `/api/frames/{}/rewards` | `listRewards` | verified-live | ✓ `get_rewards` | ✓ `get_rewards` | ✓ `rewards.blood` |
 | POST `/api/frames/{}/rewards` | `createReward` | verified-live | ✓ `create_reward` | ✓ `create_reward` | ✓ `rewards.blood` |
 | DELETE `/api/frames/{}/rewards/{}` | `deleteReward` | verified-live | ✓ `delete_reward` | ✓ `delete_reward` | ✓ `rewards.blood` |
-| GET `/api/frames/{}/rewards/{}` | `getReward` | verified-live | — | n/a | n/a |
+| GET `/api/frames/{}/rewards/{}` | `getReward` | verified-live | — | — | ✓ `rewards.blood` |
 | PATCH `/api/frames/{}/rewards/{}` | `updateReward` | verified-live | ✓ `update_reward` | ✓ `update_reward` | ✓ `rewards.blood` |
 | POST `/api/frames/{}/rewards/{}/redeem` | `redeemReward` | captured | ✓ `redeem_reward` | ✓ `redeem_reward` | ✓ `rewards.blood` |
 | POST `/api/frames/{}/rewards/{}/unredeem` | `unredeemReward` | captured | ✓ `unredeem_reward` | ✓ `unredeem_reward` | ✓ `rewards.blood` |
-| GET `/api/frames/{}/source_calendar_categorizations` | `listSourceCalendarCategorizations` | captured | — | n/a | n/a |
+| GET `/api/frames/{}/source_calendar_categorizations` | `listSourceCalendarCategorizations` | captured | — | — | — |
 | GET `/api/frames/{}/source_calendars` | `listSourceCalendars` | verified-live | ✓ `get_source_calendars` | ✓ `get_source_calendars` | ✓ `calendar.blood` |
-| POST `/api/frames/{}/source_calendars/set_default_for_new_events` | `setDefaultSourceCalendar` | captured | — | n/a | n/a |
-| DELETE `/api/frames/{}/source_calendars/{}` | `deleteSourceCalendar` | captured | — | n/a | n/a |
-| GET `/api/frames/{}/source_calendars/{}` | `getSourceCalendar` | verified-live | — | n/a | n/a |
-| PUT `/api/frames/{}/source_calendars/{}` | `updateSourceCalendar` | captured | — | n/a | n/a |
+| POST `/api/frames/{}/source_calendars/set_default_for_new_events` | `setDefaultSourceCalendar` | captured | — | — | — |
+| DELETE `/api/frames/{}/source_calendars/{}` | `deleteSourceCalendar` | captured | — | — | — |
+| GET `/api/frames/{}/source_calendars/{}` | `getSourceCalendar` | verified-live | — | — | — |
+| PUT `/api/frames/{}/source_calendars/{}` | `updateSourceCalendar` | captured | — | — | — |
 | GET `/api/frames/{}/task_box/items` | `listTaskBox` | verified-live | ✓ `get_task_box` | ✓ `get_task_box` | ✓ `rewards.blood` |
 | POST `/api/frames/{}/task_box/items` | `createTaskBoxItem` | verified-live | ✓ `create_task_box_item` | ✓ `create_task_box_item` | ✓ `rewards.blood` |
 | DELETE `/api/frames/{}/task_box/items/{}` | `deleteTaskBoxItem` | verified-live | — | — | ✓ `rewards.blood` |
-| PATCH `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItemPatch` | verified-live | — | n/a | n/a |
+| PATCH `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItemPatch` | verified-live | — | — | — |
 | PUT `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItem` | verified-live | — | — | ✓ `rewards.blood` |
-| GET `/api/frames/{}/task_notification_settings` | `getTaskNotificationSettings` | verified-live | — | n/a | n/a |
-| PATCH `/api/frames/{}/task_notification_settings` | `updateTaskNotificationSettings` | captured | — | n/a | n/a |
-| GET `/api/frames/{}/users` | `listFrameUsers` | verified-live | — | n/a | n/a |
-| POST `/api/frames/{}/webcal_accounts` | `addWebcalAccount` | captured | — | n/a | n/a |
+| GET `/api/frames/{}/task_notification_settings` | `getTaskNotificationSettings` | verified-live | — | — | — |
+| PATCH `/api/frames/{}/task_notification_settings` | `updateTaskNotificationSettings` | captured | — | — | — |
+| GET `/api/frames/{}/users` | `listFrameUsers` | verified-live | — | — | — |
+| POST `/api/frames/{}/webcal_accounts` | `addWebcalAccount` | captured | — | — | — |
 | GET `/api/messages/cloud_upload_credentials` | `getCloudUploadCredentials` | verified-live | ✓ `get_cloud_upload_credentials` | ✓ `get_cloud_upload_credentials` | — |
 | POST `/api/messages/uploads` | `notifyMediaUpload` | verified-live | ✓ `notify_media_upload` | ✓ `notify_media_upload` | — |
 | GET `/api/plus_access` | `getPlusAccess` | verified-live | — | — | — |
-| GET `/api/reminder_profile` | `getReminderProfile` | verified-live | — | n/a | n/a |
-| PUT `/api/reminder_profile` | `updateReminderProfile` | captured | — | n/a | n/a |
-| GET `/api/user` | `getUser` | verified-live | — | n/a | n/a |
-| PUT `/api/user` | `updateUser` | captured | — | n/a | n/a |
-| PATCH `/api/user/klaviyo_toggler` | `setMarketingEmails` | captured | — | n/a | n/a |
-| PATCH `/api/user/profile` | `updateUserProfile` | captured | — | n/a | n/a |
-| PATCH `/api/user/push_toggler` | `setPushNotifications` | captured | — | n/a | n/a |
+| GET `/api/reminder_profile` | `getReminderProfile` | verified-live | — | — | — |
+| PUT `/api/reminder_profile` | `updateReminderProfile` | captured | — | — | — |
+| GET `/api/user` | `getUser` | verified-live | — | — | — |
+| PUT `/api/user` | `updateUser` | captured | — | — | — |
+| PATCH `/api/user/klaviyo_toggler` | `setMarketingEmails` | captured | — | — | — |
+| PATCH `/api/user/profile` | `updateUserProfile` | captured | — | — | — |
+| PATCH `/api/user/push_toggler` | `setPushNotifications` | captured | — | — | — |
 | GET `/oauth/authorize` | `oauthAuthorize` | verified-live | ✓ `password_login` | ✓ `password_login` | ✓ `signin.blood` |
-| POST `/oauth/revoke` | `oauthRevoke` | captured | — | n/a | n/a |
+| POST `/oauth/revoke` | `oauthRevoke` | captured | — | — | — |
 | POST `/oauth/token` | `oauthToken` | verified-live | ✓ `_refresh_access_token`, `exchange_authorization_code`, `exchange_refresh_token` | ✓ `_refresh_access_token`, `exchange_authorization_code` | ✓ `signin.blood` |
