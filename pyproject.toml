@@ -40,10 +40,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/devinslick/skylight-api"
-Repository = "https://github.com/devinslick/skylight-api"
-Issues = "https://github.com/devinslick/skylight-api/issues"
-Documentation = "https://github.com/devinslick/skylight-api#readme"
+Homepage = "https://github.com/skylight-community/skylight-api"
+Repository = "https://github.com/skylight-community/skylight-api"
+Issues = "https://github.com/skylight-community/skylight-api/issues"
+Documentation = "https://github.com/skylight-community/skylight-api#readme"
 
 [project.optional-dependencies]
 dev = [

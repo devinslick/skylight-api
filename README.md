@@ -13,12 +13,9 @@ lives with the Python SDK, and the other two are checked against it.
 
 | Repo | What it is | Status |
 |---|---|---|
-| **[devinslick/skylight-api](https://github.com/devinslick/skylight-api)** | The Python SDK (`pip install skylight_api`): aiohttp-native, typed, refuses locally where the wire fails silently — and the wire spec itself. | Beta, 0.x |
-| [MegaTheLEGEND/skylight_calendar](https://github.com/MegaTheLEGEND/skylight_calendar) | The Home Assistant integration (HACS): calendar events, chores, meals, lists, stars, Task Box, device settings and photo upload as entities and actions. | Maintained, 3.x |
-| [devinslick/skylight-cli](https://github.com/devinslick/skylight-cli) | The terminal client, written in Blood: a noun-verb surface at parity with the SDK, names instead of ids, tokens that renew silently, an agent skill embedded in the binary. | Pre-alpha, personal use |
-
-(`devinslick/skylight_hass` is my HACS mirror of the integration; the
-canonical repo is the one above.)
+| **[skylight-community/skylight-api](https://github.com/skylight-community/skylight-api)** | The Python SDK (`pip install skylight_api`): aiohttp-native, typed, refuses locally where the wire fails silently — and the wire spec itself. | Beta, 0.x |
+| [skylight-community/skylight_calendar](https://github.com/skylight-community/skylight_calendar) | The Home Assistant integration (HACS): calendar events, chores, meals, lists, stars, Task Box, device settings and photo upload as entities and actions. | Maintained, 3.x |
+| [skylight-community/skylight-cli](https://github.com/skylight-community/skylight-cli) | The terminal client, written in Blood: a noun-verb surface at parity with the SDK, names instead of ids, tokens that renew silently, an agent skill embedded in the binary. | Pre-alpha, personal use |
 
 ## Installation
 
