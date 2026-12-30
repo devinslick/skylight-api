@@ -87,6 +87,8 @@ tags:
     description: The photo stream (wire /messages) and media upload.
   - name: messages
     description: The app's Messages — text that renders on the frame (wire /nudges) — and the delivery ledger.
+  - name: user
+    description: Account profile, user settings, reminder profile, and activity feed.
 
 paths:
 
@@ -118,6 +120,9 @@ paths:
       summary: One frame (embeds its devices' attributes for convenience; the writable resource is the devices sub-route)
       x-skylight-status: verified-live
       x-skylight-verified: "2026-12-15"
+      x-skylight-notes:
+        - Carries hardware_model (e.g. "15-CAL-2.0"), which is absent from GET /api/frames and from device resources (verified live 2026-08-07, pyskylight).
+        - Revalidated with If-None-Match by the web app; caching is safe.
       responses:
         '200':
           description: Frame document
@@ -125,6 +130,26 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FrameDocument' }
         '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateFrame
+      tags: [frames]
+      summary: Update frame settings — silently ignores display settings (use the device route instead)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-08 (pyskylight live write tests on activated display)"
+      x-skylight-notes:
+        - Accepts brightness, sleeps_at, slideshow_speed, show_caption, and other display settings with HTTP 200, but changes NONE of them.
+        - Use PATCH or PUT /api/frames/{frame_id}/devices/{device_id} for display settings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Frame document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FrameDocument' }
 
   /api/plus_access:
     get:
@@ -155,7 +180,8 @@ paths:
       x-skylight-verified: 2026-12-15 (20 entries on the probe household)
       x-skylight-notes:
         - Revalidated with If-None-Match by the web app; caching is safe.
-        - A list create sends one of these hex values as color — the live API refuses an empty color.
+        - A list or category create sends one of these hex values as color — the live API refuses an empty color or any hex not in this list (422 Color is invalid).
+        - One historical response omitted the leading # on a hex value; do not assume # is always present.
       responses:
         '200':
           description: Palette rows (attributes carry hex and label)
@@ -228,6 +254,8 @@ paths:
       x-skylight-notes:
         - brightness 0-255, slideshow_speed, sleep_mode_on, nightlight, captions, hearts, blur, slideshow style, current_album_id, sleeps_at / wakes_at, side_by_side.
         - The device payload carries Plus-only keys on EVERY frame, so key presence cannot gate a setting; Skylight's gate is per attribute — a free account gets 403 "Feature is not enabled for this user" on Plus-only keys, 200 on others (show_caption accepted on a free account).
+        - 'Buddy-only hardware trap (pyskylight 2026-08-08 on 15-CAL-2.0): nightlight, nightlight_brightness, nightlight_color, sleep_sound, and sleep_sound_volume are accepted and persisted (200) on non-Buddy displays even though only a Buddy (role == "buddy") uses them. nightlight_color accepts only off/red/orange/yellow/green/blue/pink (422 otherwise) and is unused by the Skylight app.'
+        - sleep_mode accepts screen_off or dim_clock (from app buddyConstants); invalid values return HTTP 500 rather than 422.
         - currently_sleeping follows only the start_sleep / end_sleep action, never the schedule edge — the screen state is in_window(now, sleeps_at, wakes_at).
         - A 200 on the PATCH proves nothing on screen; read the attribute back on both ends.
       requestBody:
@@ -243,6 +271,40 @@ paths:
               schema: { $ref: '#/components/schemas/DeviceDocument' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Validation' }
+    put:
+      operationId: updateDevicePut
+      tags: [devices]
+      summary: Alternative verb for device settings — flat PUT, verified on real hardware
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-08 (pyskylight live write tests on 15-CAL-2.0)"
+      x-skylight-notes:
+        - Verified changing and restoring name, brightness, nightlight, nightlight_brightness, nightlight_color, sleep_sound_volume, sleeps_at, wakes_at, slideshow_speed, show_caption, blur_effect, side_by_side, and show_heart.
+        - Carries the same Buddy-only and sleep_mode caveats as PATCH.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DevicePatch' }
+      responses:
+        '200':
+          description: The fresh device document (data object)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceDocument' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Validation' }
+    delete:
+      operationId: deleteDevice
+      tags: [devices]
+      summary: Remove a device from a frame
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested to avoid unpairing hardware)"
+      x-skylight-notes:
+        - Removes the physical device from the frame; not live-tested in pyskylight because it is destructive.
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /api/frames/{frame_id}/devices/{device_id}/start_sleep:
     parameters:
@@ -297,6 +359,27 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AlarmList' }
+    post:
+      operationId: createAlarm
+      tags: [devices]
+      summary: Create an alarm on a Buddy — rejects non-Buddy devices with 422 before validating the body
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-08 (pyskylight probed on 15-CAL-2.0: 422 Device must be a buddy device)"
+      x-skylight-notes:
+        - On a non-Buddy device (role != "buddy"), returns 422 "Device must be a buddy device" for any body without validating fields.
+        - App defaultAlarmAttributes carries time ("08:30"), hour, minute, enabled, volume, sound ("marimba"), label, snoozable, rrule, and fires_on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AlarmPatch' }
+      responses:
+        '201':
+          description: The created alarm document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /api/frames/{frame_id}/devices/{device_id}/alarms/{alarm_id}:
     parameters:
@@ -322,6 +405,18 @@ paths:
               schema: { $ref: '#/components/schemas/GenericDocument' }
         '500':
           description: A wrapped or malformed body
+    delete:
+      operationId: deleteAlarm
+      tags: [devices]
+      summary: Delete an alarm on a Buddy
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Removes an alarm by id.
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /api/frames/{frame_id}/calendar_events:
     parameters:
@@ -349,6 +444,11 @@ paths:
           in: query
           required: false
           schema: { type: string, example: America/Chicago }
+        - name: include
+          in: query
+          required: false
+          description: Comma-separated related resources (e.g. categories,calendar_account,event_notification_setting).
+          schema: { type: string, example: "categories,calendar_account,event_notification_setting" }
       responses:
         '200':
           description: Event rows for the window
@@ -454,7 +554,7 @@ paths:
           description: Source calendar rows
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/GenericList' }
+              schema: { $ref: '#/components/schemas/SourceCalendarList' }
 
   /api/frames/{frame_id}/categories:
     parameters:
@@ -467,6 +567,7 @@ paths:
       x-skylight-verified: 2026-12-15; 2026-12-28 (profile rows bind the Messages Send To)
       x-skylight-notes:
         - include_profiles=true adds the named-profile rows; a profile's display name is attributes.label (not name); emoji_icon (not icon); the member-email rows carry email.
+        - Profile pictures are returned in attributes.profile_picture_urls (keys small, medium, large, xl, original); profile_pic_url does not exist.
         - Both kinds of row bind the app's Send To checkbox for Messages; people names match the profile rows.
         - Revalidated with If-None-Match by the web app; caching is safe.
       parameters:
@@ -480,6 +581,26 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CategoryList' }
+    post:
+      operationId: createCategory
+      tags: [calendar]
+      summary: Create a family-member profile — flat body; label and color are required
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      x-skylight-notes:
+        - color must be a valid palette hex from GET /api/colors (else 422 Color is invalid).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryCreate' }
+      responses:
+        '201':
+          description: The created category document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryDocument' }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /api/frames/{frame_id}/lists:
     parameters:
@@ -594,6 +715,18 @@ paths:
     parameters:
       - $ref: '#/components/parameters/FrameId'
       - $ref: '#/components/parameters/ListId'
+    get:
+      operationId: listListItems
+      tags: [lists]
+      summary: Items on a list
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: List item rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
     post:
       operationId: addListItem
       tags: [lists]
@@ -711,6 +844,28 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ChoreList' }
         '422': { $ref: '#/components/responses/Validation' }
+    post:
+      operationId: createChore
+      tags: [chores]
+      summary: Create a single chore for one family member — flat body with singular category_id
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      x-skylight-notes:
+        - Takes singular category_id (not category_ids) and returns a single Chore object in data.
+        - 'A category is always required (422 "Category is required" if omitted or null, even with up_for_grabs true). To make a chore up for grabs, create it assigned and then PUT {"up_for_grabs": true, "category_id": null}.'
+        - To assign the same chore to multiple profiles at once, use POST /chores/create_multiple.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SingleChoreCreate' }
+      responses:
+        '201':
+          description: The created chore document (single data object)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChoreDocument' }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /api/frames/{frame_id}/chores/create_multiple:
     parameters:
@@ -718,12 +873,13 @@ paths:
     post:
       operationId: createChores
       tags: [chores]
-      summary: Create one chore per assigned member — the only create route (POST /chores answers 422 Category is required however the category is passed)
+      summary: Create one chore per assigned member — flat body with plural category_ids (returns an array)
       x-skylight-status: verified-live
-      x-skylight-verified: 2026-12-15 (web app shape); 2026-12-22 (start null creates an undated chore, 200)
+      x-skylight-verified: "2026-12-15 (web app shape); 2026-12-22 (start null creates an undated chore, 200); 2026-08-07 (pyskylight)"
       x-skylight-notes:
         - Flat body, every key sent, nulls included; the app never sends status, reward_points or emoji_icon on create — do not add unobserved keys.
-        - category_ids as strings; one chore is created per member.
+        - 'category_ids as strings; one chore is created per member (sending {"chores": [...]} returns HTTP 500).'
+        - For a single member, POST /chores also exists and takes singular category_id.
         - A renewal schedule (recurrence_set with renewal_interval / renewal_unit / recurring_until) is accepted on an undated chore too.
       requestBody:
         required: true
@@ -732,10 +888,10 @@ paths:
             schema: { $ref: '#/components/schemas/ChoreCreate' }
       responses:
         '200':
-          description: Created chore rows — the exact status code is not pinned by a probe
+          description: Created chore rows — data is an array (one chore per category_id)
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/GenericList' }
+              schema: { $ref: '#/components/schemas/ChoreList' }
         '422': { $ref: '#/components/responses/Validation' }
 
   /api/frames/{frame_id}/chores/{chore_id}:
@@ -745,11 +901,13 @@ paths:
     put:
       operationId: updateChore
       tags: [chores]
-      summary: Partial edit of a chore's own fields (summary, start, description, renewal schedule) — INFERRED flat PUT
-      x-skylight-status: inferred
+      summary: Partial edit of a chore's own fields (summary, start, description, renewal schedule, up_for_grabs) — flat PUT
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests); 2026-08-08 (up_for_grabs + category_id null)"
       x-skylight-notes:
         - Cannot change completion — that is the completions sub-resource.
-        - The route has not been captured; a 4xx echoes the payload so it can be corrected from a capture.
+        - Accepts optional apply_to ("this", "this_and_future", "all") for recurring chores.
+        - 'To make a chore up for grabs, send {"up_for_grabs": true, "category_id": null} together; {"up_for_grabs": true} alone answers 200 and changes nothing.'
       requestBody:
         required: true
         content:
@@ -760,17 +918,30 @@ paths:
           description: The updated chore document — re-read before trusting it
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/GenericDocument' }
+              schema: { $ref: '#/components/schemas/ChoreDocument' }
         '422': { $ref: '#/components/responses/Validation' }
     delete:
       operationId: deleteChore
       tags: [chores]
       summary: Delete a chore outright — the only way to remove an up-for-grabs chore (no assignee, so no per-member list shows it)
       x-skylight-status: verified-live
-      x-skylight-verified: "2026-12-15"
+      x-skylight-verified: "2026-12-15; 2026-08-07 (pyskylight apply_to rules)"
+      x-skylight-notes:
+        - 'For a recurring chore, pass JSON body {"apply_to": "this" | "this_and_future" | "all"}.'
+        - For a one-time chore, omit apply_to (sending it answers 400 "one-time chores should not have a value for apply_to").
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                apply_to: { type: string, enum: [this, this_and_future, all] }
       responses:
         '200':
           description: Empty body
+        '400':
+          description: apply_to sent for a one-time chore
         '404': { $ref: '#/components/responses/NotFound' }
 
   /api/frames/{frame_id}/chores/{chore_id}/completions:
@@ -788,7 +959,8 @@ paths:
         - instance_date picks which occurrence is ticked; completed_on records when. Neither is defaulted for the caller's local date — derive nothing from UTC (a late-evening tick would file under tomorrow).
         - A chore scheduled at a time of day (occurrence id with an HHMM suffix) needs instance_time too, else 422 instance_time can't be blank (issue 18).
         - Bare-id chores must OMIT instance_date even when they have a start date.
-        - category_id optionally credits an explicitly selected member, including an up-for-grabs completion.
+        - 'category_id rules (verified live 2026-08-08, pyskylight): for an ASSIGNED chore, OMIT category_id (sending it answers 422 category_id must be blank); for an UP-FOR-GRABS chore, category_id is REQUIRED (omitting it answers 422). The API rejects completed_category_id, completed_category, and completed_by.'
+        - status accepts only "complete" or "pending" ("completed" and "skipped" answer 422 "status is not included in the list").
         - The response's meta.reward_points and meta.milestones_achieved report what the completion earned; un-ticking clears completed_on, completed_at and completed_category.
       requestBody:
         required: true
@@ -903,6 +1075,12 @@ paths:
         - description is sent even when null. A blank summary is a 422 whose errors object is keyed by field.
         - meal_category_id — the app and skylight-cli always send it and a categoryless create was refused in a live smoke (skylight-cli v0.4.0); the integration's method leaves it optional. Treat it as required until a probe says otherwise.
         - The reply is a JSON:API document with ONE data object — unlike a sitting create, whose data is an array.
+        - Omitting meal_category_id returns a bare 422 Unprocessable Entity without naming the field (verified live 2026-08-08, pyskylight).
+      parameters:
+        - name: include
+          in: query
+          required: false
+          schema: { type: string, example: meal_category }
       requestBody:
         required: true
         content:
@@ -937,8 +1115,8 @@ paths:
       operationId: updateRecipe
       tags: [meals]
       summary: Partial update of a recipe — flat PATCH (summary, description, meal_category_id)
-      x-skylight-status: captured
-      x-skylight-verified: 2026-12-15 (web app)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-08 (pyskylight live meal tests); 2026-12-15 (web app)"
       x-skylight-notes:
         - The web app's recipe edit is a PATCH — unlike lists and calendar events, which it edits with a PUT. Flat body.
       requestBody:
@@ -956,8 +1134,8 @@ paths:
       operationId: deleteRecipe
       tags: [meals]
       summary: Delete a recipe
-      x-skylight-status: captured
-      x-skylight-verified: 2026-12-15 (web app)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-08 (pyskylight live meal tests); 2026-12-15 (web app)"
       x-skylight-notes:
         - A plain DELETE on the recipe resource; a sitting keeps its slot when its recipe is deleted.
       responses:
@@ -972,14 +1150,15 @@ paths:
     post:
       operationId: addRecipeToGroceryList
       tags: [meals]
-      summary: Push a recipe's ingredients onto the frame's default grocery list — an empty JSON body
-      x-skylight-status: captured
-      x-skylight-verified: 2026-12-15 (web app)
+      summary: Asynchronously push a recipe's ingredients onto the frame's default grocery list — an empty JSON body
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-08 (pyskylight live meal tests); 2026-12-15 (web app)"
       x-skylight-notes:
-        - Ingredients arrive as new items on the frame's default grocery list; the response is the updated list document.
+        - Returns the RECIPE document immediately with meta.auto_creation_intent_id and tool_call_id — NOT the updated grocery list.
+        - Ingredients are parsed asynchronously from description and added to the list with default_grocery_list=true roughly 10 seconds later; you cannot choose a different list.
       responses:
         '200':
-          description: The updated grocery list
+          description: The recipe document with meta.auto_creation_intent_id
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GenericDocument' }
@@ -1115,11 +1294,12 @@ paths:
     post:
       operationId: createReward
       tags: [rewards]
-      summary: Create a reward per member — INFERRED flat body
-      x-skylight-status: inferred
+      summary: Create a reward per member — flat body; returns a LIST of created rewards
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
       x-skylight-notes:
-        - Mirrors the confirmed chore create (flat, category_ids as an array of strings); a reward belongs to exactly one member and is duplicated per member.
-        - If this 422s, capture the web app creating a reward and correct from that rather than guessing.
+        - Flat body with name, point_value, and required category_ids as an array of strings (omitting category_ids answers 422 "Category ids is required").
+        - Returns a JSON:API list (data is an array of created rewards, one per profile), NOT a single object.
       requestBody:
         required: true
         content:
@@ -1127,23 +1307,37 @@ paths:
             schema: { $ref: '#/components/schemas/RewardCreate' }
       responses:
         '201':
-          description: The created reward document
+          description: The created reward rows (data is an array, one per category_id)
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/GenericDocument' }
+              schema: { $ref: '#/components/schemas/RewardList' }
         '422': { $ref: '#/components/responses/Validation' }
 
   /api/frames/{frame_id}/rewards/{reward_id}:
     parameters:
       - $ref: '#/components/parameters/FrameId'
       - $ref: '#/components/parameters/RewardId'
+    get:
+      operationId: getReward
+      tags: [rewards]
+      summary: One reward
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Reward document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+        '404': { $ref: '#/components/responses/NotFound' }
     patch:
       operationId: updateReward
       tags: [rewards]
-      summary: Partial update of a reward — INFERRED flat PATCH (name, point_value, description, emoji_icon, respawn_on_redemption, category_ids)
-      x-skylight-status: inferred
+      summary: Partial update of a reward — flat PATCH (name, point_value, description, emoji_icon, respawn_on_redemption, category_ids)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
       x-skylight-notes:
-        - Mirrors the inferred create: flat body, category_ids as strings. The web app's reward edit has not been captured; a 4xx echoes the payload so it can be corrected.
+        - Flat body, category_ids as strings.
       requestBody:
         required: true
         content:
@@ -1271,6 +1465,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GenericDocument' }
+    patch:
+      operationId: updateTaskBoxItemPatch
+      tags: [taskbox]
+      summary: Alternative verb for editing a Task Box item — flat PATCH
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      x-skylight-notes:
+        - Flat PATCH accepted alongside PUT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskBoxItemAttributes' }
+      responses:
+        '200':
+          description: The updated item document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
     delete:
       operationId: deleteTaskBoxItem
       tags: [taskbox]
@@ -1299,6 +1512,30 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GenericList' }
+    post:
+      operationId: createAlbum
+      tags: [photos]
+      summary: Create a photo album — flat body using title (not name)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      x-skylight-notes:
+        - The album name field is title, not name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              additionalProperties: true
+              properties:
+                title: { type: string }
+      responses:
+        '201':
+          description: The created album document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
 
   /api/frames/{frame_id}/messages:
     parameters:
@@ -1310,16 +1547,21 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: 2026-12-15; 2026-12-26 (page token, skylight-cli)
       x-skylight-notes:
-        - Needs the page token __START__ on the first page (skylight-cli names that constant MESSAGES_START); an empty token serves a different page.
+        - Needs the page token __START__ on the first page (skylight-cli names that constant MESSAGES_START); an empty token serves a different page. Also supports 1-indexed page number via page (30 items per page, newest first; per_page and limit are ignored; page[size] returns 404; meta carries current_page and num_pages — verified live 2026-08-08, pyskylight).
         - Rows nest name and the urls inside attributes (asset_type photo or video, asset_url, thumbnail_url, created_at, sender_id, sender_name). The feed carries NO caption — a caption lives only on the per-photo details route.
         - Uploads admit videos: a client picking the newest photo must filter asset_type to photo.
-        - Signed CDN urls are publicly fetchable — auth gates the listing, not the bytes.
+        - Signed CloudFront CDN urls are publicly fetchable and expire after roughly one week — download when needed rather than storing the URL.
         - NOT revalidated by the web app — do not cache.
       parameters:
         - name: page_token
           in: query
-          required: true
+          required: false
           schema: { type: string, example: MESSAGES_START }
+        - name: page
+          in: query
+          required: false
+          description: 1-indexed page number (30 items per page; page size is fixed).
+          schema: { type: integer, minimum: 1 }
       responses:
         '200':
           description: A page of upload rows
@@ -1368,7 +1610,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: 2026-12-15 (web app; uploads performed live)
       x-skylight-notes:
-        - Step 2 is an AWS SigV4-signed PUT of the bytes to the bucket under key_prefix — off this server. Step 3 is POST /api/messages/uploads with the returned key and the quoted ETag.
+        - Step 2 is an AWS SigV4-signed PUT of the bytes to the bucket under key_prefix — off this server. Skylight's S3 bucket policy requires signing amz-sdk-invocation-id, amz-sdk-request, if-none-match (*), and x-amz-user-agent in addition to standard SigV4 headers; omitting any returns 403 AccessDenied. Step 3 is POST /api/messages/uploads with the returned key and the quoted ETag.
         - Treat a 200 whose shape is off (missing keys, a bracketed bucket, a null prefix) as a failure before signing anything — a tampered response must not steer the signed PUT to another host.
         - Nothing on the Skylight side states a size limit; the integration caps uploads at 50 MB by its own decision.
       responses:
@@ -1636,10 +1878,1251 @@ paths:
           in: query
           required: false
           schema: { type: string, example: login }
+        - name: state
+          in: query
+          required: false
+          schema: { type: string }
       responses:
         '302':
           description: To the sign-in page, or — once authorized — to redirect_uri with ?code=; never requested when it carries the code
 
+
+  # ── additional routes from pyskylight ─────────────────────────────────
+
+  /api/user:
+    get:
+      operationId: getUser
+      tags: [user]
+      summary: Profile of the signed-in user — returns a plain JSON object, not a JSON:API document
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      x-skylight-notes:
+        - 'Returns a plain JSON object (or {"user": {...}}) rather than a JSON:API envelope.'
+        - The display name lives in profile.name rather than a top-level name field.
+      responses:
+        '200':
+          description: User profile object
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      operationId: updateUser
+      tags: [user]
+      summary: Update the signed-in user — wrapped in a top-level user object
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested to avoid account mutation)"
+      x-skylight-notes:
+        - 'Sends {"user": {...}} rather than a flat body.'
+        - Not live-tested in pyskylight because account changes have no safe undo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user]
+              properties:
+                user: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated user object
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+
+  /api/user/profile:
+    patch:
+      operationId: updateUserProfile
+      tags: [user]
+      summary: Update profile fields of the signed-in user
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-notes:
+        - Flat JSON body. Not live-tested in pyskylight.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/user/push_toggler:
+    patch:
+      operationId: setPushNotifications
+      tags: [user]
+      summary: Enable or disable push notifications for the signed-in user
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-notes:
+        - Flat JSON body with enabled boolean. Not live-tested in pyskylight.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        '200':
+          description: Updated notification state
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/user/klaviyo_toggler:
+    patch:
+      operationId: setMarketingEmails
+      tags: [user]
+      summary: Enable or disable marketing emails for the signed-in user
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-notes:
+        - Flat JSON body with enabled boolean. Not live-tested in pyskylight.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        '200':
+          description: Updated marketing email state
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/reminder_profile:
+    get:
+      operationId: getReminderProfile
+      tags: [user]
+      summary: Reminder settings for the signed-in user
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Reminder profile document
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+    put:
+      operationId: updateReminderProfile
+      tags: [user]
+      summary: Update reminder settings for the signed-in user
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-notes:
+        - Flat JSON body. Not live-tested in pyskylight.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated reminder profile
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/activities:
+    get:
+      operationId: listActivities
+      tags: [user]
+      summary: Account activity feed
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Activity feed document
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/calendar:
+    get:
+      operationId: listCalendarFrames
+      tags: [frames]
+      summary: Frames whose calendars the user can see — path looks singular but returns a list
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      x-skylight-notes:
+        - Returns a JSON:API list of approved_viewer_frame resources, not a single frame.
+      responses:
+        '200':
+          description: Calendar frame rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FrameList' }
+
+  /api/frames/photo:
+    get:
+      operationId: listPhotoFrames
+      tags: [frames]
+      summary: Frames whose photos the user can see — path looks singular but returns a list
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      x-skylight-notes:
+        - Returns a JSON:API list of approved_viewer_frame resources, not a single frame.
+      responses:
+        '200':
+          description: Photo frame rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FrameList' }
+
+  /api/frames/{frame_id}/rename:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    put:
+      operationId: renameFrame
+      tags: [frames]
+      summary: Rename a frame — rejected 422 on frames with an activated display
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-08 (pyskylight live write tests)"
+      x-skylight-notes:
+        - Works on a frame with no activated display.
+        - On a frame with an activated display, returns 422 "Contact help@myskylight.com to rename this device".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '200':
+          description: Updated frame document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FrameDocument' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /api/frames/{frame_id}/household_config:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: getHouseholdConfig
+      tags: [frames]
+      summary: Household configuration for a frame
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Household config document
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+    patch:
+      operationId: updateHouseholdConfig
+      tags: [frames]
+      summary: Update household configuration for a frame
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated household config
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/users:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: listFrameUsers
+      tags: [frames]
+      summary: Users who have access to a frame
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Frame user rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+
+  /api/frames/{frame_id}/devices/{device_id}/device_config:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/DeviceId'
+    get:
+      operationId: getDeviceConfig
+      tags: [devices]
+      summary: Device configuration (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+      responses:
+        '200':
+          description: Device configuration document
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+    patch:
+      operationId: updateDeviceConfig
+      tags: [devices]
+      summary: Update device configuration (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; request/response schema not yet live-verified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated device configuration
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/devices/{device_id}/sleep_schedule_blocks:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/DeviceId'
+    get:
+      operationId: listSleepScheduleBlocks
+      tags: [devices]
+      summary: Buddy Ok-to-Wake sleep schedule blocks on a device
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Buddy Ok-to-Wake feature; response schema not yet live-verified.
+      responses:
+        '200':
+          description: Sleep schedule blocks
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+    post:
+      operationId: createSleepScheduleBlock
+      tags: [devices]
+      summary: Create a Buddy Ok-to-Wake sleep schedule block
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Buddy Ok-to-Wake feature; request/response schema not yet live-verified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Created sleep schedule block
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+
+  /api/frames/{frame_id}/devices/{device_id}/sleep_schedule_blocks/{block_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/DeviceId'
+      - $ref: '#/components/parameters/SleepScheduleBlockId'
+    patch:
+      operationId: updateSleepScheduleBlock
+      tags: [devices]
+      summary: Update a Buddy Ok-to-Wake sleep schedule block
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Buddy Ok-to-Wake feature; request/response schema not yet live-verified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated sleep schedule block
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+    delete:
+      operationId: deleteSleepScheduleBlock
+      tags: [devices]
+      summary: Delete a Buddy Ok-to-Wake sleep schedule block
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Buddy Ok-to-Wake feature; not yet live-verified.
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/frames/{frame_id}/calendar_events/search:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: searchCalendarEvents
+      tags: [calendar]
+      summary: Search calendar events by text
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Matching calendar event rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarEventList' }
+
+  /api/frames/{frame_id}/calendar_events/countdowns:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: listCountdowns
+      tags: [calendar]
+      summary: Countdown events on a frame — timezone is required
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      x-skylight-notes:
+        - Missing timezone returns 422 "Timezone is required".
+        - Returns a singular relationships.category (unlike /calendar_events, which returns plural relationships.categories).
+      parameters:
+        - name: timezone
+          in: query
+          required: true
+          schema: { type: string, example: America/Chicago }
+      responses:
+        '200':
+          description: Countdown event rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarEventList' }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /api/frames/{frame_id}/calendar_events/recent_invited_emails:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: listRecentInvitedEmails
+      tags: [calendar]
+      summary: Recently invited calendar event email addresses
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+      responses:
+        '200':
+          description: Recently invited emails
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/source_calendars/{calendar_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/SourceCalendarId'
+    get:
+      operationId: getSourceCalendar
+      tags: [calendar]
+      summary: One connected source calendar
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Source calendar document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourceCalendarDocument' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateSourceCalendar
+      tags: [calendar]
+      summary: Update a connected source calendar
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Flat PUT body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated source calendar document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourceCalendarDocument' }
+    delete:
+      operationId: deleteSourceCalendar
+      tags: [calendar]
+      summary: Remove a connected source calendar
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Disconnects the synced source calendar from the frame.
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/frames/{frame_id}/source_calendars/set_default_for_new_events:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    post:
+      operationId: setDefaultSourceCalendar
+      tags: [calendar]
+      summary: Set the default source calendar for new events
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"source_calendar_id": "..."}.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_calendar_id]
+              properties:
+                source_calendar_id: { type: string }
+      responses:
+        '200':
+          description: Updated default source calendar
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/source_calendar_categorizations:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: listSourceCalendarCategorizations
+      tags: [calendar]
+      summary: Calendar-to-profile categorizations on a frame
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+      responses:
+        '200':
+          description: Source calendar categorizations
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+
+  /api/frames/{frame_id}/calendars:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: listCalendarAccounts
+      tags: [calendar]
+      summary: Connected external calendar accounts (Google, Apple, etc.)
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Connected calendar account rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+
+  /api/frames/{frame_id}/webcal_accounts:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    post:
+      operationId: addWebcalAccount
+      tags: [calendar]
+      summary: Subscribe a frame to a WebCal / iCal URL
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Flat POST body with url and optional additional fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              additionalProperties: true
+              properties:
+                url: { type: string, format: uri }
+      responses:
+        '201':
+          description: Created WebCal subscription
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+
+  /api/frames/{frame_id}/event_notification_settings:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: getEventNotificationSettings
+      tags: [calendar]
+      summary: Calendar event notification settings on a frame
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Event notification settings
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+    put:
+      operationId: updateEventNotificationSettings
+      tags: [calendar]
+      summary: Update calendar event notification settings on a frame
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Flat PUT body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated event notification settings
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/categories/{category_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/CategoryId'
+    get:
+      operationId: getCategory
+      tags: [calendar]
+      summary: One family-member profile
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Category document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryDocument' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateCategory
+      tags: [calendar]
+      summary: Update a family-member profile — flat PUT
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryPatch' }
+      responses:
+        '200':
+          description: Updated category document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryDocument' }
+        '422': { $ref: '#/components/responses/Validation' }
+    delete:
+      operationId: deleteCategory
+      tags: [calendar]
+      summary: Delete a family-member profile
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/frames/{frame_id}/lists/{list_id}/list_items/bulk_destroy:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/ListId'
+    delete:
+      operationId: bulkDeleteListItems
+      tags: [lists]
+      summary: Delete multiple list items at once
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Empty body
+
+  /api/frames/{frame_id}/lists/{list_id}/list_items/bulk_update_section:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/ListId'
+    put:
+      operationId: bulkUpdateListItemsSection
+      tags: [lists]
+      summary: Move one or more list items to a section
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Flat PUT body with ids (array of string item ids) and section name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids, section]
+              properties:
+                ids: { type: array, items: { type: string } }
+                section: { type: string }
+      responses:
+        '200':
+          description: Updated list items
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+
+  /api/frames/{frame_id}/lists/{list_id}/list_items/{item_id}/move:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/ListId'
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      operationId: moveListItem
+      tags: [lists]
+      summary: Move a list item to a new position
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Flat POST body with positioning fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated list item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+
+  /api/frames/{frame_id}/chores/all:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: listAllChores
+      tags: [chores]
+      summary: All chores and routines grouped by due bucket — NOT a JSON:API document
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      x-skylight-notes:
+        - 'Returns {"chores": {...}, "routines": {...}}, where each contains buckets late, today, today_timed, any_day, and future; each bucket is a separate {data, included} JSON:API document.'
+        - Includes unclaimed up-for-grabs chores without requiring a query flag.
+      responses:
+        '200':
+          description: Grouped chore and routine buckets
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChoreGroupsResponse' }
+
+  /api/frames/{frame_id}/chores/search:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: searchChores
+      tags: [chores]
+      summary: Search chores by text
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Matching chore rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChoreList' }
+
+  /api/frames/{frame_id}/chores/destroy_multiple:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    post:
+      operationId: bulkDeleteChores
+      tags: [chores]
+      summary: Delete multiple chores at once (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"ids": [...]}.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Empty body
+
+  /api/frames/{frame_id}/linked_task_groups/{group_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/LinkedTaskGroupId'
+    get:
+      operationId: getLinkedTaskGroup
+      tags: [chores]
+      summary: Get a linked task group (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+      responses:
+        '200':
+          description: Linked task group document
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/chores/{chore_id}/move:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/ChoreId'
+    post:
+      operationId: moveChore
+      tags: [chores]
+      summary: Move a chore before or after another chore — takes a neighbor object, not a numeric index
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      x-skylight-notes:
+        - 'Body must be {"position": {"before": "<chore_id>"}} or {"position": {"after": "<chore_id>"}}.'
+        - Passing a numeric or string position answers 422 "Position is required"; an empty object answers 422 "position must include at least one of before or after".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position]
+              properties:
+                position:
+                  type: object
+                  properties:
+                    before: { type: string }
+                    after: { type: string }
+      responses:
+        '200':
+          description: Updated chore order
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '422': { $ref: '#/components/responses/Validation' }
+
+  /api/frames/{frame_id}/task_notification_settings:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: getTaskNotificationSettings
+      tags: [taskbox]
+      summary: Task notification settings on a frame
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      responses:
+        '200':
+          description: Task notification settings
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+    patch:
+      operationId: updateTaskNotificationSettings
+      tags: [taskbox]
+      summary: Update task notification settings on a frame
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-notes:
+        - Flat PATCH body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated task notification settings
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/albums/{album_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/AlbumId'
+    patch:
+      operationId: updateAlbum
+      tags: [photos]
+      summary: Update a photo album (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; flat PATCH body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated album document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+    delete:
+      operationId: deleteAlbum
+      tags: [photos]
+      summary: Delete a photo album
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests)"
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/frames/{frame_id}/albums/add_to:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    post:
+      operationId: addPhotosToAlbum
+      tags: [photos]
+      summary: Add photos/messages to an album (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"album_id": "...", "message_ids": [...]}.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [album_id, message_ids]
+              properties:
+                album_id: { type: string }
+                message_ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Album membership updated
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/albums/remove_from:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    post:
+      operationId: removePhotosFromAlbum
+      tags: [photos]
+      summary: Remove photos/messages from an album (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"album_id": "...", "message_ids": [...]}.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [album_id, message_ids]
+              properties:
+                album_id: { type: string }
+                message_ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Album membership updated
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/messages/all_ids:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: listPhotoIds
+      tags: [photos]
+      summary: List all photo/message ids on a frame (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+      responses:
+        '200':
+          description: All photo ids on the frame
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/messages/destroy_multiple:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    post:
+      operationId: bulkDeletePhotos
+      tags: [photos]
+      summary: Delete multiple photos/messages at once (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"ids": [...]}.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Empty body
+
+  /api/frames/{frame_id}/messages/{message_id}/caption:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/PhotoId'
+    put:
+      operationId: updatePhotoCaption
+      tags: [photos]
+      summary: Update a photo's caption
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Flat PUT body with caption string.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [caption]
+              properties:
+                caption: { type: string }
+      responses:
+        '200':
+          description: Updated photo document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+
+  /api/frames/{frame_id}/messages/{message_id}/copy_to_frames:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/PhotoId'
+    post:
+      operationId: copyPhotoToFrames
+      tags: [photos]
+      summary: Copy a photo/message to other frames (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"frame_ids": [...]}.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [frame_ids]
+              properties:
+                frame_ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Copy result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /api/frames/{frame_id}/messages/{message_id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/PhotoId'
+    get:
+      operationId: listPhotoComments
+      tags: [photos]
+      summary: List comments on a photo/message (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+      responses:
+        '200':
+          description: Photo comments
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+    post:
+      operationId: createPhotoComment
+      tags: [photos]
+      summary: Add a comment to a photo/message (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; flat body with body string.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              additionalProperties: true
+              properties:
+                body: { type: string }
+      responses:
+        '201':
+          description: Created comment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+
+  /api/frames/{frame_id}/messages/{message_id}/comments/{comment_id}:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/PhotoId'
+      - $ref: '#/components/parameters/CommentId'
+    delete:
+      operationId: deletePhotoComment
+      tags: [photos]
+      summary: Delete a comment on a photo/message (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; not yet live-verified.
+      responses:
+        '200':
+          description: Empty body
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/frames/{frame_id}/messages/{message_id}/likes:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+      - $ref: '#/components/parameters/PhotoId'
+    get:
+      operationId: listPhotoLikes
+      tags: [photos]
+      summary: List likes on a photo/message (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+      responses:
+        '200':
+          description: Photo likes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericList' }
+
+  /api/frames/{frame_id}/nudge_notification_settings:
+    parameters:
+      - $ref: '#/components/parameters/FrameId'
+    get:
+      operationId: getMessageNotificationSettings
+      tags: [messages]
+      summary: Notification settings for Messages (nudges) (observed in Skylight Android 2.37.0)
+      x-skylight-status: captured
+      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-notes:
+        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+        - Carries the Messages delivery-gate headers alongside other nudge routes.
+      parameters:
+        - $ref: '#/components/parameters/GateUserAgent'
+        - $ref: '#/components/parameters/GateApiVersion'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Referer'
+      responses:
+        '200':
+          description: Message notification settings
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+    patch:
+      operationId: updateMessageNotificationSettings
+      tags: [messages]
+      summary: Update notification settings for Messages (nudges) — INFERRED PATCH verb
+      x-skylight-status: inferred
+      x-skylight-notes:
+        - Path observed in Skylight Android 2.37.0; PATCH verb inferred from /task_notification_settings and not yet live-verified.
+        - Carries the Messages delivery-gate headers alongside other nudge routes.
+      parameters:
+        - $ref: '#/components/parameters/GateUserAgent'
+        - $ref: '#/components/parameters/GateApiVersion'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Referer'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Updated message notification settings
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+  /oauth/revoke:
+    post:
+      operationId: oauthRevoke
+      tags: [auth]
+      summary: Revoke an OAuth access or refresh token
+      x-skylight-status: captured
+      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-notes:
+        - Form-encoded body with token (access or refresh token) and client_id (skylight-mobile).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token, client_id]
+              properties:
+                token: { type: string }
+                client_id: { type: string, enum: [skylight-mobile] }
+      responses:
+        '200':
+          description: Token revoked
 
 components:
   securitySchemes:
@@ -1706,6 +3189,12 @@ components:
       in: header
       required: true
       schema: { type: string, enum: ["https://ourskylight.com/"] }
+    SleepScheduleBlockId: { name: block_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    SourceCalendarId: { name: calendar_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    CategoryId: { name: category_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    LinkedTaskGroupId: { name: group_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    AlbumId:    { name: album_id,    in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    CommentId:  { name: comment_id,  in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
 
   responses:
     Unauthorized:
@@ -1799,7 +3288,41 @@ components:
         plus: { type: boolean }
         trialing: { type: boolean }
         trial_expires_at: { type: [string, "null"], format: date-time }
-        plus_trial_offers: { type: array, items: { type: object, additionalProperties: true } }
+        plus_trial_offers: { type: [array, "null"], items: { type: object, additionalProperties: true } }
+        timezone: { type: [string, "null"] }
+        access: { type: [string, "null"] }
+        mine: { type: [boolean, "null"] }
+        activated: { type: [boolean, "null"] }
+        activated_at: { type: [string, "null"], format: date-time }
+        user_created_at: { type: [string, "null"], format: date-time }
+        destroyed_at: { type: [string, "null"], format: date-time }
+        apps: { type: array, items: { type: string } }
+        feature_bundle: { type: [object, string, "null"], additionalProperties: true }
+        brightness: { type: [integer, "null"], minimum: 0, maximum: 255 }
+        blur_effect: { type: [boolean, "null"] }
+        current_album_id: { type: [integer, "null"] }
+        currently_sleeping: { type: [boolean, "null"] }
+        sleep_mode_on: { type: [boolean, "null"] }
+        sleeps_at: { type: [string, "null"] }
+        wakes_at: { type: [string, "null"] }
+        slideshow_speed: { type: [integer, number, string, "null"] }
+        slideshow_style: { type: [integer, "null"] }
+        side_by_side: { type: [boolean, "null"] }
+        show_caption: { type: [boolean, "null"] }
+        show_heart: { type: [boolean, "null"] }
+        start_sound: { type: [boolean, "null"] }
+        message_viewability: { type: [string, "null"] }
+        notification_email: { type: [string, "null"] }
+        open_to_public: { type: [boolean, "null"] }
+        share_token: { type: [string, "null"] }
+        gift_status: { type: [string, "null"] }
+        gift_recipient_name: { type: [string, "null"] }
+        assistant_household_id: { type: [string, "null"] }
+        hardware_model:
+          type: [string, "null"]
+          description: Present on GET /api/frames/{frame_id} only (e.g. "15-CAL-2.0"); absent from GET /api/frames and devices.
+        owner_name: { type: [string, "null"] }
+        owner_birthday: { type: [string, "null"], format: date }
 
     # ── devices ───────────────────────────────────────────────────────────
     DeviceList:
@@ -1837,7 +3360,31 @@ components:
         sleeps_at: { type: string, description: "HH:MM" }
         wakes_at: { type: string, description: "HH:MM" }
         side_by_side: { type: boolean, description: Photos > Slideshow "Show vertical items" — Calendar Plus }
-        feature_bundle: { type: [string, "null"] }
+        feature_bundle: { type: [object, string, "null"], additionalProperties: true }
+        name: { type: [string, "null"] }
+        activated: { type: [boolean, "null"] }
+        category_id: { type: [integer, "null"] }
+        blur_effect: { type: [boolean, "null"] }
+        current_album_id: { type: [integer, "null"] }
+        slideshow_style: { type: [integer, "null"] }
+        sleep_mode:
+          type: [string, "null"]
+          enum: [screen_off, dim_clock, null]
+          description: Unknown values answer HTTP 500 rather than 422
+        sleep_sound:
+          type: [string, "null"]
+          enum: [brown_noise, ocean_waves, rain, stream, white_noise, null]
+          description: Buddy-only feature (role == "buddy")
+        sleep_sound_volume: { type: [integer, "null"], description: Buddy-only feature (role == "buddy") }
+        nightlight: { type: [boolean, "null"], description: Buddy-only feature (role == "buddy") }
+        nightlight_brightness: { type: [integer, "null"], description: Buddy-only feature (role == "buddy") }
+        nightlight_color:
+          type: [string, "null"]
+          enum: [off, red, orange, yellow, green, blue, pink, null]
+          description: Validated by API (422 otherwise) even on non-Buddy displays, though unused by the Skylight app
+        show_caption: { type: [boolean, "null"] }
+        show_heart: { type: [boolean, "null"] }
+        start_sound: { type: [boolean, "null"] }
     DevicePatch:
       type: object
       additionalProperties: true
@@ -1849,6 +3396,19 @@ components:
         sleeps_at: { type: string }
         wakes_at: { type: string }
         side_by_side: { type: boolean }
+        name: { type: string }
+        blur_effect: { type: boolean }
+        current_album_id: { type: [integer, "null"] }
+        slideshow_style: { type: integer }
+        sleep_mode: { type: string, enum: [screen_off, dim_clock] }
+        sleep_sound: { type: [string, "null"], enum: [brown_noise, ocean_waves, rain, stream, white_noise, null] }
+        sleep_sound_volume: { type: integer }
+        nightlight: { type: boolean }
+        nightlight_brightness: { type: integer }
+        nightlight_color: { type: string, enum: [off, red, orange, yellow, green, blue, pink] }
+        show_caption: { type: boolean }
+        show_heart: { type: boolean }
+        start_sound: { type: boolean }
 
     AlarmList:
       type: object
@@ -1870,6 +3430,11 @@ components:
                       label: { type: string }
                       volume: {}
                       rrule: { type: [string, "null"] }
+                      hour: { type: integer }
+                      minute: { type: integer }
+                      sound: { type: string, example: marimba }
+                      snoozable: { type: boolean }
+                      fires_on: {}
     AlarmPatch:
       type: object
       additionalProperties: true
@@ -1880,6 +3445,11 @@ components:
         label: { type: string }
         volume: {}
         rrule: { type: [string, "null"] }
+        hour: { type: integer }
+        minute: { type: integer }
+        sound: { type: string }
+        snoozable: { type: boolean }
+        fires_on: {}
 
     # ── calendar ──────────────────────────────────────────────────────────
     CalendarEventList:
@@ -1919,6 +3489,19 @@ components:
         recurring: { type: boolean }
         editable: { type: boolean, description: false for rows mirrored from a read-only source }
         category_ids: { type: array, items: { $ref: '#/components/schemas/Id' } }
+        lat: { type: [number, "null"] }
+        lng: { type: [number, "null"] }
+        kind: { type: [string, "null"] }
+        status: { type: [string, "null"] }
+        source: { type: [string, "null"] }
+        uid: { type: [string, "null"] }
+        calendar_id: { type: [string, "null"] }
+        master_event_id: { type: [string, "null"] }
+        recurring_config: { type: [boolean, "null"] }
+        countdown_enabled: { type: [boolean, "null"] }
+        owner_email: { type: [string, "null"] }
+        invited_emails: { type: array, items: { type: string } }
+        supports_notification_settings: { type: [boolean, "null"] }
     CalendarEventCreate:
       type: object
       required: [summary, starts_at, ends_at]
@@ -1932,6 +3515,19 @@ components:
         description: { type: [string, "null"] }
         location: { type: [string, "null"] }
         category_ids: { type: array, items: { $ref: '#/components/schemas/Id' } }
+        lat: { type: [number, "null"] }
+        lng: { type: [number, "null"] }
+        kind: { type: [string, "null"] }
+        status: { type: [string, "null"] }
+        source: { type: [string, "null"] }
+        uid: { type: [string, "null"] }
+        calendar_id: { type: [string, "null"] }
+        master_event_id: { type: [string, "null"] }
+        recurring_config: { type: [boolean, "null"] }
+        countdown_enabled: { type: [boolean, "null"] }
+        owner_email: { type: [string, "null"] }
+        invited_emails: { type: array, items: { type: string } }
+        supports_notification_settings: { type: [boolean, "null"] }
         calendar_account_id: { type: string, description: With calendar_id, targets a connected source calendar; omit both for the frame's own }
         calendar_id: { type: string }
         rrule: { type: array, items: { type: string } }
@@ -1961,6 +3557,18 @@ components:
         color: { type: string }
         emoji_icon: { type: [string, "null"], description: Not icon }
         position: { type: integer }
+        selected_for_chore_chart: { type: [boolean, "null"] }
+        linked_to_profile: { type: [boolean, "null"] }
+        profile_picture_urls:
+          type: object
+          additionalProperties: true
+          description: Keys small, medium, large, xl, original (profile_pic_url does not exist)
+          properties:
+            small: { type: [string, "null"] }
+            medium: { type: [string, "null"] }
+            large: { type: [string, "null"] }
+            xl: { type: [string, "null"] }
+            original: { type: [string, "null"] }
 
     # ── lists ─────────────────────────────────────────────────────────────
     ListCreate:
@@ -1985,9 +3593,11 @@ components:
             included: { type: array, items: { $ref: '#/components/schemas/GenericRow' }, description: The list_items rows when include=list_items }
     ListItemCreate:
       type: object
+      additionalProperties: true
       required: [label]
       properties:
         label: { type: string }
+        section: { type: [string, "null"] }
     ListItemPatch:
       type: object
       description: Flat PUT. The completion key is status — the value the feed also carries. A completed boolean is NOT a wire field; it is ignored as unknown (skylight-cli's dropped tick).
@@ -2030,7 +3640,7 @@ components:
         linked_to_profile: { type: boolean }
         reward_points: { type: [integer, "null"] }
         emoji_icon: { type: [string, "null"] }
-        recurrence_set: { type: [string, "null"] }
+        recurrence_set: { type: [array, string, "null"], items: { type: string }, description: List of RRULE strings in live responses }
         recurring_until: { type: [string, "null"], format: date }
         renewal_interval: { type: [integer, "null"] }
         renewal_unit: { type: [string, "null"] }
@@ -2038,6 +3648,13 @@ components:
         rrule: { type: [string, "null"] }
         completed_on: { type: [string, "null"], format: date }
         completed_at: { type: [string, "null"], format: date-time }
+        group: { type: [string, "null"], description: The bare chore/series id to use in write requests (attributes.id is the composite occurrence id) }
+        series: { type: [string, "null"] }
+        status: { type: [string, "null"] }
+        is_future: { type: [boolean, "null"] }
+        position: { type: [integer, "null"] }
+        origin: { type: [string, "null"] }
+        timer_seconds: { type: [integer, "null"] }
     ChoreCreate:
       type: object
       description: Every key is sent, nulls included — the app's known-good payload. One chore is created per category_ids member.
@@ -2047,7 +3664,7 @@ components:
         up_for_grabs: { type: boolean }
         routine: { type: boolean }
         start_time: { type: [string, "null"] }
-        recurrence_set: { type: [string, "null"] }
+        recurrence_set: { type: [array, string, "null"], items: { type: string } }
         renewal_interval: { type: [integer, "null"] }
         renewal_unit: { type: [string, "null"] }
         recurring_until: { type: [string, "null"], format: date }
@@ -2057,7 +3674,14 @@ components:
     ChorePatch:
       type: object
       additionalProperties: true
-      description: INFERRED flat body — summary, start, description, the renewal schedule. Completion is not editable here.
+      description: Flat PUT body — summary, start, description, renewal schedule, apply_to, up_for_grabs + category_id null. Completion is not editable here.
+      properties:
+        apply_to: { type: string, enum: [this, this_and_future, all] }
+        up_for_grabs: { type: boolean }
+        category_id:
+          oneOf:
+            - { $ref: '#/components/schemas/Id' }
+            - { type: "null" }
     ChoreCompletion:
       type: object
       required: [status]
@@ -2089,11 +3713,11 @@ components:
               description: meal_category and meal_recipe rows; a sitting's slot label lives on its meal_category row
     MealSittingCreate:
       type: object
-      required: [date, meal_category_id]
+      required: [date, meal_category_id, meal_recipe_id]
       properties:
         date: { type: string, format: date }
         meal_category_id: { $ref: '#/components/schemas/Id' }
-        meal_recipe_id: { $ref: '#/components/schemas/Id', description: Omit to block the slot without a recipe }
+        meal_recipe_id: { $ref: '#/components/schemas/Id', description: Required on current API (omitting returns 422) }
     RecipeList:
       type: object
       required: [data]
@@ -2173,8 +3797,8 @@ components:
         points: { type: integer, description: Signed delta applied to each member; negative needs Calendar Plus }
     RewardCreate:
       type: object
-      description: INFERRED — mirrors the confirmed chore create.
-      required: [name, point_value]
+      description: Flat body — verified live 2026-08-07 (pyskylight). category_ids is required (422 otherwise).
+      required: [name, point_value, category_ids]
       properties:
         name: { type: string }
         point_value: { type: integer }
@@ -2185,7 +3809,7 @@ components:
     RewardPatch:
       type: object
       additionalProperties: true
-      description: INFERRED flat PATCH — name, point_value, description, emoji_icon, respawn_on_redemption, category_ids.
+      description: Flat PATCH — name, point_value, description, emoji_icon, respawn_on_redemption, category_ids.
 
     # ── task box ──────────────────────────────────────────────────────────
     TaskBoxItemCreate:
@@ -2223,16 +3847,22 @@ components:
           type: object
           properties:
             next_page_token: { type: [string, "null"] }
+            current_page: { type: [integer, "null"] }
+            num_pages: { type: [integer, "null"] }
     PhotoAttributes:
       type: object
       additionalProperties: true
       properties:
         asset_type: { type: string, enum: [photo, video], description: Uploads admit videos — filter before picking a photo }
-        asset_url: { type: string, description: A signed CDN url, publicly fetchable }
+        asset_url: { type: string, description: A signed CloudFront CDN url, publicly fetchable, expires after roughly one week }
         thumbnail_url: { type: string }
         created_at: { type: string, format: date-time }
         sender_id: { $ref: '#/components/schemas/Id' }
-        sender_name: { type: string }
+        sender_name: { type: [string, "null"] }
+        caption: { type: [string, "null"] }
+        destroyed_at: { type: [string, "null"], format: date-time }
+        from_email: { type: [string, "null"] }
+        comments_count: { type: [integer, "null"] }
     CloudUploadCredentials:
       type: object
       required: [data]
@@ -2416,3 +4046,117 @@ components:
         refresh_token: { type: [string, "null"], description: Rotated; null means keep the stored one }
         token_type: { type: string }
         expires_in: { type: integer }
+
+    # ── additional schemas from pyskylight ────────────────────────────────
+    UserProfile:
+      type: object
+      additionalProperties: true
+      description: Plain JSON user object returned by GET /api/user (not a JSON:API envelope). Display name lives under profile.name.
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        email: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        birthday: { type: [string, "null"], format: date }
+        created_at: { type: [string, "null"], format: date-time }
+        subscription_status: { type: [string, "null"] }
+        plus_billing_provider: { type: [string, "null"] }
+        was_plus_purchaser: { type: [boolean, "null"] }
+        trial_days_remaining: { type: [integer, "null"] }
+        trial_expires_at: { type: [string, "null"], format: date-time }
+        email_mfa_enabled: { type: [boolean, "null"] }
+        agreed_to_marketing: { type: [boolean, "null"] }
+        notification_preference: { type: [string, "null"] }
+        profile:
+          type: object
+          additionalProperties: true
+          properties:
+            name: { type: [string, "null"] }
+    SourceCalendarList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/GenericRow'
+              - type: object
+                properties:
+                  attributes: { $ref: '#/components/schemas/SourceCalendarAttributes' }
+    SourceCalendarDocument:
+      type: object
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/GenericRow'
+            - type: object
+              properties:
+                attributes: { $ref: '#/components/schemas/SourceCalendarAttributes' }
+    SourceCalendarAttributes:
+      type: object
+      additionalProperties: true
+      properties:
+        label: { type: [string, "null"] }
+        kind: { type: [string, "null"] }
+        role: { type: [string, "null"] }
+        source_id: { type: [string, "null"] }
+        editable: { type: [boolean, "null"] }
+        default_for_new_events: { type: [boolean, "null"] }
+    CategoryDocument:
+      type: object
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/GenericRow'
+            - type: object
+              properties:
+                attributes: { $ref: '#/components/schemas/CategoryAttributes' }
+    CategoryCreate:
+      type: object
+      additionalProperties: true
+      required: [label, color]
+      properties:
+        label: { type: string }
+        color: { type: string, description: Must be a valid hex from GET /api/colors }
+    CategoryPatch:
+      type: object
+      additionalProperties: true
+      properties:
+        label: { type: string }
+        color: { type: string }
+    ChoreDocument:
+      type: object
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/GenericRow'
+            - type: object
+              properties:
+                attributes: { $ref: '#/components/schemas/ChoreAttributes' }
+    ChoreGroupsResponse:
+      type: object
+      description: Non-JSON:API response from GET /api/frames/{frame_id}/chores/all. Each bucket (late, today, today_timed, any_day, future) is a ChoreList JSON:API document.
+      properties:
+        chores:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/ChoreList' }
+        routines:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/ChoreList' }
+    SingleChoreCreate:
+      type: object
+      additionalProperties: true
+      description: Flat body for POST /api/frames/{frame_id}/chores (single profile). Uses singular category_id.
+      required: [summary, category_id]
+      properties:
+        summary: { type: string }
+        category_id: { $ref: '#/components/schemas/Id' }
+        start: { type: [string, "null"], format: date }
+        start_time: { type: [string, "null"] }
+        status: { type: [string, "null"] }
+        recurring: { type: [boolean, "null"] }
+        recurrence_set: { type: [array, "null"], items: { type: string } }
