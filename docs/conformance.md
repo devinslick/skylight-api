@@ -7,7 +7,7 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `2b2b416` · integration @ `4ccb57d` · cli @ `cae3ef7`
+library @ `c033f71` · integration @ `4ccb57d` · cli @ `07901dc`
 
 ## Summary
 
@@ -32,10 +32,10 @@ Client operations the spec does not model (must be empty): none
 | PUT `/api/frames/{}` | `updateFrame` | verified-live | — | — | — |
 | GET `/api/frames/{}/albums` | `listAlbums` | verified-live | ✓ `get_albums` | ✓ `get_albums` | ✓ `devices.blood` |
 | POST `/api/frames/{}/albums` | `createAlbum` | verified-live | — | — | — |
-| POST `/api/frames/{}/albums/add_to` | `addPhotosToAlbum` | captured | — | — | — |
-| POST `/api/frames/{}/albums/remove_from` | `removePhotosFromAlbum` | captured | — | — | — |
+| POST `/api/frames/{}/albums/add_to` | `addPhotosToAlbum` | verified-live | — | — | — |
+| POST `/api/frames/{}/albums/remove_from` | `removePhotosFromAlbum` | verified-live | — | — | — |
 | DELETE `/api/frames/{}/albums/{}` | `deleteAlbum` | verified-live | — | — | — |
-| PATCH `/api/frames/{}/albums/{}` | `updateAlbum` | captured | — | — | — |
+| PATCH `/api/frames/{}/albums/{}` | `updateAlbum` | verified-live | — | — | — |
 | GET `/api/frames/{}/calendar_events` | `listCalendarEvents` | verified-live | ✓ `get_calendar_events` | ✓ `get_calendar_events` | ✓ `calendar.blood` |
 | POST `/api/frames/{}/calendar_events` | `createCalendarEvent` | captured | ✓ `create_calendar_event` | ✓ `create_calendar_event` | ✓ `calendar.blood` |
 | GET `/api/frames/{}/calendar_events/countdowns` | `listCountdowns` | verified-live | — | — | ✓ `calendar.blood` |

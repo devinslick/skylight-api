@@ -2790,11 +2790,11 @@ paths:
     patch:
       operationId: updateAlbum
       tags: [photos]
-      summary: Update a photo album (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: Update a photo album — flat PATCH
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Observed in the Skylight Android 2.37.0 bundle; flat PATCH body.
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-2 probe): PATCH {title} answered 200 and the echo carried the new title."
       requestBody:
         required: true
         content:
@@ -2823,20 +2823,20 @@ paths:
     post:
       operationId: addPhotosToAlbum
       tags: [photos]
-      summary: Add photos/messages to an album (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: Add photos/messages to an album
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"album_id": "...", "message_ids": [...]}.'
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-2 probe): the body is {album_ids: [..], message_ids: [..]} — PLURAL album_ids; the Android bundle's singular album_id note was wrong (the singular answers 422 \"Album ids is required.\"). The album's photos_count went 0→1 on the add."
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [album_id, message_ids]
+              required: [album_ids, message_ids]
               properties:
-                album_id: { type: string }
+                album_ids: { type: array, items: { type: string } }
                 message_ids: { type: array, items: { type: string } }
       responses:
         '200':
@@ -2851,11 +2851,11 @@ paths:
     post:
       operationId: removePhotosFromAlbum
       tags: [photos]
-      summary: Remove photos/messages from an album (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: Remove photos/messages from an album
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"album_id": "...", "message_ids": [...]}.'
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-2 probe): body {album_ids: [..], message_ids: [..]}; the album's photos_count went 1→0 on the remove."
       requestBody:
         required: true
         content:
