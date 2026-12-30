@@ -169,11 +169,14 @@ reply (captured June 2026).
   string and with an array, read `recurring` back.
 - `updateChore` body: spec INFERRED flat; the June 2026 matrix says a JSON:API
   wrapper. A capture of the web app editing a chore settles it.
-- DELETE on a recurring series: the June 2026 notes require a body
-  `{"apply_to": "all"}` (400 "you must have a valid value for apply_to"
-  without it) and say one-time chores REJECT `apply_to`; the 2026-12-15
-  verification and the integration send no body. What a DELETE addressed at a
-  composite occurrence id does is not recorded either.
+- DELETE on a recurring series: settled enough to act on — the June 2026
+  notes, the 2026-12-15 verification, and skylight_calendar#95 (a user's
+  live 2026-12-31 error, "you must have a valid value for apply_to")
+  all agree: recurring REQUIRES the body, and the no-body DELETE the
+  integration shipped answers 400 on a recurring chore (one-time chores
+  REJECT `apply_to`). Still unrecorded: what a DELETE addressed at a
+  composite occurrence id does, and whether `this`/`this_and_future`
+  behave as named (only `all` has been verified live so far).
 - `POST /chores`: spec says 422 Category is required; June 2026 saw it accept
   and silently ignore recurrence fields (200). Whether an un-tick refunds the
   points the completion earned; the failure when `instance_date` is sent on a

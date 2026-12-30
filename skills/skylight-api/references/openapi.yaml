@@ -941,7 +941,10 @@ paths:
         '200':
           description: Empty body
         '400':
-          description: apply_to sent for a one-time chore
+          description: |
+            apply_to sent for a one-time chore, OR omitted on a recurring
+            chore ("you must have a valid value for apply_to" — observed in
+            the wild 2026-12-31, skylight_calendar#95)
         '404': { $ref: '#/components/responses/NotFound' }
 
   /api/frames/{frame_id}/chores/{chore_id}/completions:
