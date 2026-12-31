@@ -300,6 +300,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested to avoid unpairing hardware)"
       x-skylight-notes:
+        - "No probe: the only devices are the family's real displays \u2014 a delete probe is destructive and cannot be net-zero. Stays captured."
         - Removes the physical device from the frame; not live-tested in pyskylight because it is destructive.
       responses:
         '200':
@@ -366,6 +367,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-08-08 (pyskylight probed on 15-CAL-2.0: 422 Device must be a buddy device)"
       x-skylight-notes:
+        - "GATE 2026-12-30 (skylight-cli): alarms are buddy-device-only \u2014 POST on a calendar display answers 422 \"Device must be a buddy device\". Unprobed further: the family owns no buddy."
         - On a non-Buddy device (role != "buddy"), returns 422 "Device must be a buddy device" for any body without validating fields.
         - App defaultAlarmAttributes carries time ("08:30"), hour, minute, enabled, volume, sound ("marimba"), label, snoozable, rrule, and fires_on.
       requestBody:
@@ -1177,6 +1179,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-06"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the exact current {label, color, position} answered 200 and echoed unchanged."
         - Wire-proven PATCH during the June 2026 exploration of the web app (enabled false). None of the three clients implements it. GET attributes carry label, position, color, icon and enabled.
       requestBody:
         required: true
@@ -1900,6 +1903,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the reply is a JSON:API {data: {attributes: {...}}} \u2014 subscription_status, trial_days_remaining, profile (null on basic), agreed_to_marketing, phone, notification_preference, created_at, plus_billing_provider."
         - 'Returns a plain JSON object (or {"user": {...}}) rather than a JSON:API envelope.'
         - The display name lives in profile.name rather than a top-level name field.
       responses:
@@ -1960,9 +1964,10 @@ paths:
       operationId: setPushNotifications
       tags: [user]
       summary: Enable or disable push notifications for the signed-in user
-      x-skylight-status: captured
-      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-5 probe): PUT /api/user/push_notifications {enabled} answers a routing 404 Not Found. The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - Flat JSON body with enabled boolean. Not live-tested in pyskylight.
       requestBody:
         required: true
@@ -1985,9 +1990,10 @@ paths:
       operationId: setMarketingEmails
       tags: [user]
       summary: Enable or disable marketing emails for the signed-in user
-      x-skylight-status: captured
-      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-5 probe): PUT /api/user/marketing_emails {enabled} answers a routing 404 Not Found. The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - Flat JSON body with enabled boolean. Not live-tested in pyskylight.
       requestBody:
         required: true
@@ -2025,6 +2031,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PUT {interval_weeks: <current>} answered 200 and echoed the profile (token included) unchanged."
         - Flat JSON body. Not live-tested in pyskylight.
       requestBody:
         required: true
@@ -2090,12 +2097,12 @@ paths:
     put:
       operationId: renameFrame
       tags: [frames]
-      summary: Rename a frame — rejected 422 on frames with an activated display
-      x-skylight-status: verified-live
-      x-skylight-verified: "2026-08-08 (pyskylight live write tests)"
+      summary: "Rename a frame — DISPUTED: 404 Record not found on an activated-display frame (2026-12-30)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Works on a frame with no activated display.
-        - On a frame with an activated display, returns 422 "Contact help@myskylight.com to rename this device".
+        - pyskylight verified the write live on 2026-08-08 (works on a frame with no activated display; 422 "Contact help@myskylight.com to rename this device" on an activated one).
+        - "CONTRADICTED 2026-12-30 (skylight-cli wave-1 probe): PUT {name} on the family frame (an activated Calendar Plus display) answers 404 {\"errors\":[\"Record not found\"]} under both client identities (2026-05-01 browser UA and the 2026-12-14 gate). The route is routed (an app-level record 404, not a routing miss). Settling probe: rename from the web app while captured, or probe an unactivated frame."
       requestBody:
         required: true
         content:
@@ -2139,6 +2146,8 @@ paths:
         content:
           application/json:
             schema: { type: object, additionalProperties: true }
+      x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the current {disney_profile_pictures, disney_screensaver} answered 200, echo + re-read unchanged."
       responses:
         '200':
           description: Updated household config
@@ -2173,6 +2182,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the tab toggles live in attributes (home_tab, calendar_tab, lists_tab, tasks_tab, rewards_tab, meals_tab, recipes_tab, photos_tab, sleep_tab, notes_tab \u2014 all bool)."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -2187,6 +2197,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the current tab flags answered 200, echo unchanged."
         - Observed in the Skylight Android 2.37.0 bundle; request/response schema not yet live-verified.
       requestBody:
         required: true
@@ -2225,6 +2236,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "GATE 2026-12-30 (skylight-cli): sleep blocks are buddy-device-only (422 \"Device must be a buddy device\") and the body carries kind/start_time/rrule (422 without). Unprobed further: the family owns no buddy. listSleepScheduleBlocks itself verified (200 {data: []})."
         - Buddy Ok-to-Wake feature; request/response schema not yet live-verified.
       requestBody:
         required: true
@@ -2281,14 +2293,11 @@ paths:
     get:
       operationId: searchCalendarEvents
       tags: [calendar]
-      summary: Search calendar events by text
-      x-skylight-status: verified-live
-      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
-      parameters:
-        - name: q
-          in: query
-          required: true
-          schema: { type: string }
+      summary: "Search calendar events by text — DISPUTED: the documented q param is refused on the current API"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
+      x-skylight-notes:
+        - "CONTRADICTED 2026-12-30 (skylight-cli wave-1 probe): GET with ?q=<text> answers 422 \"Search query is required.\" — as do query=, search=, term=, text=, Q=, q with a timezone param, and a JSON body {q} (GET; POST is 404 not routed). Both claims stand: pyskylight verified ?q live on 2026-08-07; the current API refuses every variant tried. Settling probe: a HAR capture of the web app's search (or an app-bundle grep for the search request). skylight-cli ships the verb against ?q so a server-side fix needs no client change."
       responses:
         '200':
           description: Matching calendar event rows
@@ -2331,6 +2340,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): {data: [emails...]}."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -2441,7 +2451,9 @@ paths:
       tags: [calendar]
       summary: Connected external calendar accounts (Google, Apple, etc.)
       x-skylight-status: verified-live
-      x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
+      x-skylight-verified: "2026-08-07 (pyskylight live GET verification); shape re-read 2026-12-30 (skylight-cli)"
+      x-skylight-notes:
+        - "Account rows carry attributes.email, attributes.provider and attributes.active_calendars (an array of {id, name, role, editable}) — NOT the label/kind shape of the source-calendars route (re-read 2026-12-30, skylight-cli)."
       responses:
         '200':
           description: Connected calendar account rows
@@ -2499,6 +2511,8 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PUT the exact current attributes answered 200 and echoed them unchanged."
+        - "Shape (2026-12-30, skylight-cli): attributes {early: bool, on_time: bool, early_minutes_before: null|int, sound_on: null|str}."
         - Flat PUT body.
       requestBody:
         required: true
@@ -2592,6 +2606,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): the body is {item_ids: [..], section: \"done\"} \u2014 PLURAL item_ids (the captured ids note was wrong; the singular answers 422 \"Item ids is required.\"). The sections read back done; the probe list deleted in the same breath."
         - Flat PUT body with ids (array of string item ids) and section name.
       requestBody:
         required: true
@@ -2622,6 +2637,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): POST {position: {before: <neighbour id>}} answered 200 with the list echo; verified with a probe list deleted in the same breath."
         - Flat POST body with positioning fields.
       requestBody:
         required: true
@@ -2710,6 +2726,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "Shape 2026-12-30 (skylight-cli): the route REQUIRES the after/before window query params (a bare id answers 422 \"After can't be blank\"/\"Before can't be blank\"); with a window, an unknown id answers 404."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -2774,6 +2791,8 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the current object answered 200 with an empty data echo; the re-read was unchanged."
+        - "Shape (2026-12-30, skylight-cli): data {task_completed: {...}, task_due: {...}} \u2014 attribute objects directly on data, no attributes wrapper."
         - Flat PATCH body.
       requestBody:
         required: true
@@ -2794,11 +2813,11 @@ paths:
     patch:
       operationId: updateAlbum
       tags: [photos]
-      summary: Update a photo album (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: Update a photo album — flat PATCH
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Observed in the Skylight Android 2.37.0 bundle; flat PATCH body.
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-2 probe): PATCH {title} answered 200 and the echo carried the new title."
       requestBody:
         required: true
         content:
@@ -2827,20 +2846,20 @@ paths:
     post:
       operationId: addPhotosToAlbum
       tags: [photos]
-      summary: Add photos/messages to an album (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: Add photos/messages to an album
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"album_id": "...", "message_ids": [...]}.'
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-2 probe): the body is {album_ids: [..], message_ids: [..]} — PLURAL album_ids; the Android bundle's singular album_id note was wrong (the singular answers 422 \"Album ids is required.\"). The album's photos_count went 0→1 on the add."
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [album_id, message_ids]
+              required: [album_ids, message_ids]
               properties:
-                album_id: { type: string }
+                album_ids: { type: array, items: { type: string } }
                 message_ids: { type: array, items: { type: string } }
       responses:
         '200':
@@ -2855,11 +2874,11 @@ paths:
     post:
       operationId: removePhotosFromAlbum
       tags: [photos]
-      summary: Remove photos/messages from an album (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: Remove photos/messages from an album
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - 'Observed in the Skylight Android 2.37.0 bundle; sends {"album_id": "...", "message_ids": [...]}.'
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-2 probe): body {album_ids: [..], message_ids: [..]}; the album's photos_count went 1→0 on the remove."
       requestBody:
         required: true
         content:
@@ -2883,11 +2902,11 @@ paths:
     get:
       operationId: listPhotoIds
       tags: [photos]
-      summary: List all photo/message ids on a frame (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      summary: List photo/message ids on a frame
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-1 probe): {data: [{id, type: \"id\"}]} — 30 rows by default, the feed's pagination shape."
       responses:
         '200':
           description: All photo ids on the frame
@@ -2902,9 +2921,10 @@ paths:
       operationId: bulkDeletePhotos
       tags: [photos]
       summary: Delete multiple photos/messages at once (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-5 probe): POST /messages/destroy_multiple {ids: [..]} answers a routing 404 Not Found on a VERIFIED-ADDRESSABLE photo (the singular deletePhoto works). The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - 'Observed in the Skylight Android 2.37.0 bundle; sends {"ids": [...]}.'
       requestBody:
         required: true
@@ -2927,10 +2947,10 @@ paths:
       operationId: updatePhotoCaption
       tags: [photos]
       summary: Update a photo's caption
-      x-skylight-status: captured
-      x-skylight-verified: "2026-08 (pyskylight app notes)"
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Flat PUT body with caption string.
+        - Flat PUT body with caption string. "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-1 probe): PUT {caption} answered 200, the echo and a feed re-read carried it, and the original caption restored cleanly."
       requestBody:
         required: true
         content:
@@ -2955,9 +2975,10 @@ paths:
       operationId: copyPhotoToFrames
       tags: [photos]
       summary: Copy a photo/message to other frames (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-4 probe): POST /messages/{id}/copy_to_frames {frame_ids: [own frame]} answers a routing 404 Not Found. The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - 'Observed in the Skylight Android 2.37.0 bundle; sends {"frame_ids": [...]}.'
       requestBody:
         required: true
@@ -2986,6 +3007,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): {data: [], meta: {current_page, num_pages}} on a photo with no comments."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -3000,6 +3022,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): POST {body} answered 200 with the comment echo {data: {id, type: comment, attributes: {body, created_at, ...}}}; the comment deleted 200 in the same breath."
         - Observed in the Skylight Android 2.37.0 bundle; flat body with body string.
       requestBody:
         required: true
@@ -3030,6 +3053,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the probe comment's DELETE answered 200."
         - Observed in the Skylight Android 2.37.0 bundle; not yet live-verified.
       responses:
         '200':
@@ -3044,16 +3068,41 @@ paths:
       operationId: listPhotoLikes
       tags: [photos]
       summary: List likes on a photo/message (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): {data: null} when the photo has no likes (null, not an array)."
       responses:
         '200':
           description: Photo likes
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GenericList' }
+    post:
+      operationId: createPhotoLike
+      tags: [photos]
+      summary: Like a photo/message
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
+      x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): POST {} answered 200 with the like echo {data: {id, type: like, attributes: {id, profile_id, ...}}}; the like removed 200 in the same breath. This op was missing from the spec entirely - discovered by the coverage test."
+      responses:
+        '200':
+          description: The created like
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+    delete:
+      operationId: deletePhotoLike
+      tags: [photos]
+      summary: Unlike a photo/message
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
+      x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): DELETE answered 200. This op was missing from the spec entirely - discovered by the coverage test."
+      responses:
+        '200':
+          description: Empty
 
   /api/frames/{frame_id}/nudge_notification_settings:
     parameters:
@@ -3065,6 +3114,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): data {nudge_reaction: {enabled: bool}}."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
         - Carries the Messages delivery-gate headers alongside other nudge routes.
       parameters:
@@ -3084,6 +3134,7 @@ paths:
       summary: Update notification settings for Messages (nudges) — INFERRED PATCH verb
       x-skylight-status: inferred
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the PATCH verb is real and the body carries nudge_reaction as a NESTED OBJECT ({\"nudge_reaction\": {\"enabled\": true}}) \u2014 a flat scalar answers 422 \"Nudge reaction is required.\". Echo + re-read unchanged (no-op proof)."
         - Path observed in Skylight Android 2.37.0; PATCH verb inferred from /task_notification_settings and not yet live-verified.
         - Carries the Messages delivery-gate headers alongside other nudge routes.
       parameters:
@@ -3904,7 +3955,7 @@ components:
         data:
           type: object
           properties:
-            message_ids: { type: array, items: { $ref: '#/components/schemas/Id' } }
+            message_ids: { type: array, items: { type: [string, integer] }, description: "Live 2026-12-30 the ids arrive as JSON numbers; the CLI accepts both" }
 
     # ── messages (wire nudges) ────────────────────────────────────────────
     MessageCreate:
