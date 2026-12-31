@@ -43,6 +43,89 @@ def test_the_document_parses_as_openapi_31(spec):
     assert doc["servers"][0]["url"] == "https://app.ourskylight.com"
 
 
+def test_the_yaml_has_no_duplicate_keys_or_stray_null_entries():
+    """Fail on duplicate keys, flow splits, YAML 1.1 coercions, and comment-truncated scalars."""
+    raw = ss.SPEC_PATH.read_text(encoding="utf-8")
+    lines = raw.splitlines()
+    loader = yaml.SafeLoader(raw)
+    duplicates: list[tuple[int, str, object]] = []
+    empty_nulls: list[tuple[int, str, object]] = []
+    non_string_keys: list[tuple[int, str, object]] = []
+    yaml11_coercions: list[tuple[int, str, str]] = []
+    comment_truncated: list[tuple[int, str, str]] = []
+
+    def walk(node: yaml.Node, trail: str = "") -> None:
+        if isinstance(node, yaml.MappingNode):
+            seen: dict[object, int] = {}
+            for key_node, value_node in node.value:
+                key = loader.construct_object(key_node, deep=True)
+                line = key_node.start_mark.line + 1
+                if not isinstance(key, str):
+                    non_string_keys.append((line, trail, key))
+                else:
+                    if key in seen:
+                        duplicates.append((line, trail, key))
+                    else:
+                        seen[key] = line
+                if (
+                    isinstance(value_node, yaml.ScalarNode)
+                    and value_node.tag == "tag:yaml.org,2002:null"
+                    and value_node.value == ""
+                ):
+                    empty_nulls.append((line, trail, key))
+                walk(value_node, f"{trail}.{key}" if trail else str(key))
+        elif isinstance(node, yaml.SequenceNode):
+            for idx, item in enumerate(node.value):
+                walk(item, f"{trail}[{idx}]")
+        elif isinstance(node, yaml.ScalarNode):
+            if (
+                node.tag == "tag:yaml.org,2002:bool" and node.value.lower() not in {"true", "false"}
+            ) or node.tag == "tag:yaml.org,2002:timestamp":
+                yaml11_coercions.append((node.start_mark.line + 1, trail, node.value))
+            if node.style is None and node.start_mark.line == node.end_mark.line:
+                tail = lines[node.end_mark.line][node.end_mark.column :].lstrip()
+                if tail.startswith("#"):
+                    comment_truncated.append((node.end_mark.line + 1, trail, tail))
+
+    try:
+        root = loader.get_single_node()
+        assert root is not None
+        walk(root)
+    finally:
+        loader.dispose()
+
+    assert duplicates == [], duplicates
+    assert empty_nulls == [], empty_nulls
+    assert non_string_keys == [], non_string_keys
+    assert yaml11_coercions == [], yaml11_coercions
+    assert comment_truncated == [], comment_truncated
+
+
+def test_every_x_skylight_notes_entry_is_a_string(spec):
+    """Fail when an unquoted ': ' inside x-skylight-notes parses as a mapping."""
+    doc, _ = spec
+    bad: list[tuple[str, str, object]] = []
+
+    def walk(obj: object, trail: str = "") -> None:
+        if isinstance(obj, dict):
+            for key, value in obj.items():
+                path = f"{trail}.{key}" if trail else str(key)
+                if key == "x-skylight-notes":
+                    if not isinstance(value, list):
+                        bad.append((path, type(value).__name__, value))
+                    else:
+                        for idx, item in enumerate(value):
+                            if not isinstance(item, str):
+                                bad.append((f"{path}[{idx}]", type(item).__name__, item))
+                walk(value, path)
+        elif isinstance(obj, list):
+            for idx, item in enumerate(obj):
+                walk(item, f"{trail}[{idx}]")
+
+    walk(doc)
+    assert bad == [], bad
+
+
 def test_every_operation_carries_a_status_and_the_dated_ones_a_date(spec):
     _, ops = spec
     allowed = {"verified-live", "captured", "inferred", "disputed"}
