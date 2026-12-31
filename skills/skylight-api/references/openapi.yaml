@@ -3065,17 +3065,41 @@ paths:
       operationId: listPhotoLikes
       tags: [photos]
       summary: List likes on a photo/message (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
         - "VERIFIED-LIVE 2026-12-30 (skylight-cli): {data: null} when the photo has no likes (null, not an array)."
-        - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
           description: Photo likes
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GenericList' }
+    post:
+      operationId: createPhotoLike
+      tags: [photos]
+      summary: Like a photo/message
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
+      x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): POST {} answered 200 with the like echo {data: {id, type: like, attributes: {id, profile_id, ...}}}; the like removed 200 in the same breath. This op was missing from the spec entirely - discovered by the coverage test."
+      responses:
+        '200':
+          description: The created like
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenericDocument' }
+    delete:
+      operationId: deletePhotoLike
+      tags: [photos]
+      summary: Unlike a photo/message
+      x-skylight-status: verified-live
+      x-skylight-verified: "2026-12-30"
+      x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): DELETE answered 200. This op was missing from the spec entirely - discovered by the coverage test."
+      responses:
+        '200':
+          description: Empty
 
   /api/frames/{frame_id}/nudge_notification_settings:
     parameters:
