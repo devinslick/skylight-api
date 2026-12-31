@@ -181,7 +181,7 @@ paths:
       x-skylight-notes:
         - Revalidated with If-None-Match by the web app; caching is safe.
         - A list or category create sends one of these hex values as color — the live API refuses an empty color or any hex not in this list (422 Color is invalid).
-        - One historical response omitted the leading # on a hex value; do not assume # is always present.
+        - "One historical response omitted the leading # on a hex value; do not assume # is always present."
       responses:
         '200':
           description: Palette rows (attributes carry hex and label)
@@ -760,7 +760,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-12-28"
       x-skylight-notes:
-        - The completion key is status ("completed" / "pending") — the value the integration writes through HA's todo entity (cross-checked 2026-12-28 — the item reads completed after todo/update_item on the same uid) and the value the feed carries. A completed true key is IGNORED as an unknown field: 200, label lands, completion never does — skylight-cli's dropped tick.
+        - "The completion key is status (\"completed\" / \"pending\") — the value the integration writes through HA's todo entity (cross-checked 2026-12-28 — the item reads completed after todo/update_item on the same uid) and the value the feed carries. A completed true key is IGNORED as an unknown field: 200, label lands, completion never does — skylight-cli's dropped tick."
         - due_date is in the schema but has not been probed.
         - A completed item reads completed_at / completed_on on the feed.
       requestBody:
@@ -1003,7 +1003,7 @@ paths:
         - name: include
           in: query
           required: false
-          schema: { type: string, example: meal_category,meal_recipe }
+          schema: { type: string, example: "meal_category,meal_recipe" }
       responses:
         '200':
           description: Sitting rows with included slot and recipe rows
@@ -1555,7 +1555,7 @@ paths:
       x-skylight-notes:
         - Needs the page token __START__ on the first page (skylight-cli names that constant MESSAGES_START); an empty token serves a different page. Also supports 1-indexed page number via page (30 items per page, newest first; per_page and limit are ignored; page[size] returns 404; meta carries current_page and num_pages — verified live 2026-08-08, pyskylight).
         - Rows nest name and the urls inside attributes (asset_type photo or video, asset_url, thumbnail_url, created_at, sender_id, sender_name). The feed carries NO caption — a caption lives only on the per-photo details route.
-        - Uploads admit videos: a client picking the newest photo must filter asset_type to photo.
+        - "Uploads admit videos: a client picking the newest photo must filter asset_type to photo."
         - Signed CloudFront CDN urls are publicly fetchable and expire after roughly one week — download when needed rather than storing the URL.
         - NOT revalidated by the web app — do not cache.
       parameters:
@@ -1694,7 +1694,7 @@ paths:
         - deliver_at must be offset-aware; naive is stored as UTC. A deliver_at of about-now delivers in the same second.
         - voice_kind is kirk_voice, parent_voice or silent; null or anything else is a 500. Omitted defaults to kirk_voice. audio_url on the echo is server-synthesized TTS, set on read-aloud messages.
         - sender_category_id is always carried (null when unset) — the optional From line.
-        - The echo's relationships.devices is the binding proof: empty after a create that named devices means the targeting did not take.
+        - "The echo's relationships.devices is the binding proof: empty after a create that named devices means the targeting did not take."
         - A message can take a few minutes to appear in some app views; the API list and the ledger are current immediately.
       parameters:
         - $ref: '#/components/parameters/GateUserAgent'
@@ -2950,7 +2950,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-12-30"
       x-skylight-notes:
-        - Flat PUT body with caption string. "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-1 probe): PUT {caption} answered 200, the echo and a feed re-read carried it, and the original caption restored cleanly."
+        - 'Flat PUT body with caption string. "VERIFIED-LIVE 2026-12-30 (skylight-cli wave-1 probe): PUT {caption} answered 200, the echo and a feed re-read carried it, and the original caption restored cleanly."'
       requestBody:
         required: true
         content:
@@ -3409,8 +3409,8 @@ components:
         timezone: { type: string, description: The device's own IANA zone — it reads every schedule time as local to it }
         brightness: { type: integer, minimum: 0, maximum: 255, description: The frame can refuse 0 and keep its level for hours — read it back on both ends }
         slideshow_speed: { type: [number, string] }
-        sleep_mode_on: { type: boolean, description: The schedule flag, not the screen state }
-        currently_sleeping: { type: boolean, description: Follows only the start_sleep / end_sleep action, never a schedule edge }
+        sleep_mode_on: { type: boolean, description: "The schedule flag, not the screen state" }
+        currently_sleeping: { type: boolean, description: "Follows only the start_sleep / end_sleep action, never a schedule edge" }
         sleeps_at: { type: string, description: "HH:MM" }
         wakes_at: { type: string, description: "HH:MM" }
         side_by_side: { type: boolean, description: Photos > Slideshow "Show vertical items" — Calendar Plus }
@@ -3434,7 +3434,7 @@ components:
         nightlight_brightness: { type: [integer, "null"], description: Buddy-only feature (role == "buddy") }
         nightlight_color:
           type: [string, "null"]
-          enum: [off, red, orange, yellow, green, blue, pink, null]
+          enum: ["off", red, orange, yellow, green, blue, pink, null]
           description: Validated by API (422 otherwise) even on non-Buddy displays, though unused by the Skylight app
         show_caption: { type: [boolean, "null"] }
         show_heart: { type: [boolean, "null"] }
@@ -3459,7 +3459,7 @@ components:
         sleep_sound_volume: { type: integer }
         nightlight: { type: boolean }
         nightlight_brightness: { type: integer }
-        nightlight_color: { type: string, enum: [off, red, orange, yellow, green, blue, pink] }
+        nightlight_color: { type: string, enum: ["off", red, orange, yellow, green, blue, pink] }
         show_caption: { type: boolean }
         show_heart: { type: boolean }
         start_sound: { type: boolean }
@@ -3569,20 +3569,7 @@ components:
         description: { type: [string, "null"] }
         location: { type: [string, "null"] }
         category_ids: { type: array, items: { $ref: '#/components/schemas/Id' } }
-        lat: { type: [number, "null"] }
-        lng: { type: [number, "null"] }
-        kind: { type: [string, "null"] }
-        status: { type: [string, "null"] }
-        source: { type: [string, "null"] }
-        uid: { type: [string, "null"] }
-        calendar_id: { type: [string, "null"] }
-        master_event_id: { type: [string, "null"] }
-        recurring_config: { type: [boolean, "null"] }
-        countdown_enabled: { type: [boolean, "null"] }
-        owner_email: { type: [string, "null"] }
-        invited_emails: { type: array, items: { type: string } }
-        supports_notification_settings: { type: [boolean, "null"] }
-        calendar_account_id: { type: string, description: With calendar_id, targets a connected source calendar; omit both for the frame's own }
+        calendar_account_id: { type: string, description: "With calendar_id, targets a connected source calendar; omit both for the frame's own" }
         calendar_id: { type: string }
         rrule: { type: array, items: { type: string } }
     CalendarEventPatch:
@@ -3658,7 +3645,7 @@ components:
       properties:
         label: { type: string }
         status: { type: string, enum: [completed, pending] }
-        due_date: { type: [string, "null"], format: date, description: In the schema, never probed }
+        due_date: { type: [string, "null"], format: date, description: "In the schema, never probed" }
     MealSlotPatch:
       type: object
       required: [enabled]
@@ -3740,11 +3727,11 @@ components:
       type: object
       required: [status]
       properties:
-        status: { type: string, enum: [complete, pending], description: complete, not completed — list items use the other spelling }
+        status: { type: string, enum: [complete, pending], description: "complete, not completed — list items use the other spelling" }
         instance_date: { type: string, format: date, description: Which occurrence; omit for a bare-id chore even when it has a start date }
         instance_time: { type: string, description: "HH:MM — required for an occurrence whose id carries an HHMM suffix (else 422 instance_time can't be blank)" }
         completed_on: { type: string, format: date, description: When it was ticked — only with complete; never derive it from UTC }
-        category_id: { type: string, description: Credit an explicitly selected member, including an up-for-grabs completion }
+        category_id: { type: string, description: "Credit an explicitly selected member, including an up-for-grabs completion" }
     ChoreCompletionResult:
       type: object
       properties:
@@ -3908,7 +3895,7 @@ components:
       additionalProperties: true
       properties:
         asset_type: { type: string, enum: [photo, video], description: Uploads admit videos — filter before picking a photo }
-        asset_url: { type: string, description: A signed CloudFront CDN url, publicly fetchable, expires after roughly one week }
+        asset_url: { type: string, description: "A signed CloudFront CDN url, publicly fetchable, expires after roughly one week" }
         thumbnail_url: { type: string }
         created_at: { type: string, format: date-time }
         sender_id: { $ref: '#/components/schemas/Id' }
@@ -3944,7 +3931,7 @@ components:
           required: [bucket, etag, key]
           properties:
             bucket: { type: string }
-            etag: { type: string, description: The S3 ETag, re-quoted with double quotes }
+            etag: { type: string, description: "The S3 ETag, re-quoted with double quotes" }
             key: { type: string }
         frame_ids: { type: array, items: { type: string } }
         caption: { type: string, default: "" }
@@ -3966,8 +3953,8 @@ components:
         body: { type: string, minLength: 1, description: Blank is a 422 "Body can't be blank" }
         all_profiles: { type: boolean, description: true sends to everyone and replaces category_ids }
         all_devices: { type: boolean, description: true binds every screen and replaces device_ids }
-        category_ids: { type: array, items: { type: integer }, minItems: 1, description: Recipients — the named-profile category ids, as INTEGERS; required when all_profiles is false, omitted when true }
-        device_ids: { type: array, items: { type: string }, minItems: 1, description: Bound screens — as STRINGS; a numeric id is silently dropped; required when all_devices is false, omitted when true }
+        category_ids: { type: array, items: { type: integer }, minItems: 1, description: "Recipients — the named-profile category ids, as INTEGERS; required when all_profiles is false, omitted when true" }
+        device_ids: { type: array, items: { type: string }, minItems: 1, description: "Bound screens — as STRINGS; a numeric id is silently dropped; required when all_devices is false, omitted when true" }
         sender_category_id: { type: [integer, "null"], description: The optional From line — always carried }
         deliver_at: { type: string, format: date-time, description: Offset-aware ISO 8601; naive is stored as UTC; blank is a 422 }
         rrule: { type: [string, "null"], description: RRULE string or null — always carried }
@@ -4032,7 +4019,7 @@ components:
       type: object
       required: [data]
       properties:
-        data: { $ref: '#/components/schemas/MessageRow', description: A SINGLE object, not an array — decode separately from the list }
+        data: { $ref: '#/components/schemas/MessageRow', description: "A SINGLE object, not an array — decode separately from the list" }
     MessageDeliveryAttributes:
       type: object
       additionalProperties: true
@@ -4043,7 +4030,7 @@ components:
         voice_kind: { type: string }
         sender_category_id: { type: [integer, "null"] }
         recipient_category_ids: { type: array, items: { type: integer } }
-        target_device_ids: { type: array, items: { type: integer }, description: Integers here, unlike the create body's string device_ids }
+        target_device_ids: { type: array, items: { type: integer }, description: "Integers here, unlike the create body's string device_ids" }
         all_profiles: { type: boolean }
         all_devices: { type: boolean }
         audio_url: { type: [string, "null"] }
@@ -4085,11 +4072,11 @@ components:
         code: { type: string, description: authorization_code grant }
         redirect_uri: { type: string, description: authorization_code grant — the one registered redirect }
         code_verifier: { type: string, description: authorization_code grant — the PKCE verifier }
-        source: { type: string, description: js-mobile on the exchange, web on the refresh }
+        source: { type: string, description: "js-mobile on the exchange, web on the refresh" }
         skylight_api_client_device_fingerprint: { type: string, description: Required on BOTH grants — an empty fingerprint is a 400 }
         skylight_api_client_device_platform: { type: string, example: web }
         skylight_api_client_device_name: { type: string }
-        skylight_api_client_device_os_version: { type: string, description: unknown on the exchange, 10 on the refresh }
+        skylight_api_client_device_os_version: { type: string, description: "unknown on the exchange, 10 on the refresh" }
         skylight_api_client_device_app_version: { type: string }
         skylight_api_client_device_hardware: { type: string, example: "3" }
     OAuthToken:
