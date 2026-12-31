@@ -10,11 +10,14 @@ integration's `chore_ids.py`.
 
 Status: `listChores`, `deleteChore` and `setChoreCompletion` are
 **verified-live on 2026-12-15** (completion in both directions;
-`instance_time` 422 pinned 2026-12); `createChores` is **verified-live
-2026-12-15** (web app shape) and **2026-12-22** (`start: null` creates an
-undated chore); `updateChore` is **inferred**. Facts from the June 2026
-investigation are marked by their month and listed under Open questions
-where they disagree with the spec.
+`instance_time` 422 pinned 2026-12); `deleteChore` is additionally
+**verified-live 2026-12-31** with the full `apply_to` matrix (live probe,
+skylight_calendar#95); `createChores` is **verified-live
+2026-12-15** (web app shape), **2026-12-22** (`start: null` creates an
+undated chore) and **2026-12-31** (recurring create rules); `updateChore`'s
+shape is **bundle-mined 2026-12-31** (the app's own code), still not
+wire-verified. Facts from the June 2026 investigation are marked by their
+month and listed under Open questions where they disagree with the spec.
 
 ## What the server does
 
@@ -53,15 +56,21 @@ do not add unobserved keys. Undated one-off chore (verified 2026-12-22):
      "recurring_until": null, "summary": "PROBE: wipe table",
      "description": null, "category_ids": ["1234567"]}
 
-Recurring, timed, dated — the renewal schedule is `recurrence_set` with
-`renewal_interval` / `renewal_unit` / `recurring_until`, accepted on an undated
-chore too (verified 2026-12-22). The one known-good recurring payload sent
-`recurrence_set` as an ARRAY of RRULE lines (captured 2026-06-04); the spec
-types the field string-or-null — see Open questions:
+Recurring, dated — the schedule is `recurrence_set` as an ARRAY of RRULE
+lines with `recurring_until` bounding it. The server rejects the other repeat
+mechanism alongside it — `422 {"errors": {"base": ["a chore cannot repeat on
+both a schedule and after completion"]}}` when `renewal_interval` /
+`renewal_unit` are non-null, `422 {"errors": {"start_time": ["must be
+blank"]}}` when `start_time` accompanies `recurrence_set`, and `422
+{"errors": {"recurrence_set": ["BYHOUR not allowed for non-routine chores"]}}`
+for BYHOUR while `routine: false` (all verified 2026-12-31). The 2026-06-04
+payload that paired `start_time: "07:00"` with renewal fields is refused by
+the current server; a feed row showing `BYHOUR=7` belongs to a routine chore.
+The verified recurring create:
 
-    {"start": "2027-01-04", "up_for_grabs": false, "routine": false, "start_time": "07:00",
-     "recurrence_set": ["RRULE:FREQ=DAILY;INTERVAL=1"], "renewal_interval": 1,
-     "renewal_unit": "day", "recurring_until": "2027-03-31",
+    {"start": "2027-01-04", "up_for_grabs": false, "routine": false, "start_time": null,
+     "recurrence_set": ["RRULE:FREQ=DAILY;INTERVAL=1"], "renewal_interval": null,
+     "renewal_unit": null, "recurring_until": "2027-03-31",
      "summary": "PROBE: feed cat", "description": null, "category_ids": ["1234567"]}
 
 Complete an occurrence — `chore_id` in the path is the bare SERIES id;
@@ -79,12 +88,43 @@ add `"category_id": "1234567"`. Un-tick — the same PUT with `pending` and no
 
     {"status": "pending", "instance_date": "2027-01-04", "instance_time": "07:00"}
 
-Edit a chore's own fields — INFERRED flat PUT; completion is not editable
-here (spec). Delete — the integration sends no body (verified 2026-12-15):
+Edit a chore's own fields — flat PUT (bundle-mined 2026-12-31: the app sends
+the chore fields plus `apply_to`, `apply_to_profiles`, `category_ids`,
+`after`, `before` on the same flat body; not wire-verified); completion is not
+editable here (spec). Delete — see the Delete semantics section below; the
+integration's no-body DELETE works only on one-time chores (verified
+2026-12-15; recurring answers 400, verified 2026-12-31):
 
     PUT /api/frames/9999999/chores/3333333
     {"summary": "PROBE: feed cat, renamed"}
     DELETE /api/frames/9999999/chores/3333333
+
+## Delete semantics (wire-verified 2026-12-31, skylight_calendar#95)
+
+`DELETE /chores/{chore_id}` — the id form and `apply_to` TOGETHER pick the
+scope. The value enum is `one` | `future` | `all` (bundle-mined from the web
+app's `ScheduledItemUpdateApplyTo`: This→`one`, Future→`future`, All→`all`;
+the values the spec carried before — `this`, `this_and_future` — do not exist
+on the wire and answer `400 "you must have a valid value for apply_to"`):
+
+| id form | body | result |
+|---|---|---|
+| bare, one-time | none | 200, deleted (also verified 2026-12-15) |
+| bare, one-time | any apply_to | 400 `one-time chores should not have a value for apply_to` |
+| bare, recurring | none | 400 `you must have a valid value for apply_to` — skylight_calendar#95's bug |
+| bare, recurring | `"all"` | 200, whole series gone |
+| bare, recurring | `"future"` | 200, whole series gone (anchor-and-future; the anchor is the series start) |
+| bare, recurring | `"one"` | 200 but a NO-OP — nothing changes (acceptance ≠ effect) |
+| composite, recurring | none | 400 `you must have a valid value for apply_to` |
+| composite, recurring | `"one"` | 200, ONLY that occurrence goes (the app's delete-this-occurrence) |
+| composite, recurring | `"future"` | 200, that occurrence and every later one |
+| composite, recurring | `"all"` | 200, whole series gone |
+
+`apply_to_profiles` (`"all"` or a profile id) appears in the app's body for
+linked tasks only and is optional server-side — the whole matrix ran without
+it and succeeded. A bulk route exists: `DELETE /chores/destroy_multiple` with
+`{ids: [...]}` (bundle-mined, not wire-verified). Delete answers 200 with an
+empty body; 404 on a gone id (2026-12-15; the sweep re-delete 2026-12-31).
 
 ## Response shapes
 
@@ -112,7 +152,12 @@ reply (captured June 2026).
 | Field / Rule | Failure if broken |
 |---|---|
 | `include_up_for_grabs` omitted | unclaimed chores are missing from the feed entirely — no error (verified 2026-12-15) |
-| composite occurrence id used in a URL | the routes are keyed on the series id; the suffix has to be taken apart first (`chore_ids.py`, undated in source) — what a composite id in the path does is not recorded |
+| composite occurrence id used in a completion or update URL | those routes are keyed on the series id; the suffix becomes `instance_date` / `instance_time` (`chore_ids.py`, undated in source) — only the DELETE route accepts the composite id, and only with `apply_to` (verified 2026-12-31) |
+| recurring DELETE with no body | `400 you must have a valid value for apply_to` (verified 2026-12-31, #95) — loud |
+| `apply_to` value `this` or `this_and_future` | not wire values — `400 you must have a valid value for apply_to` (verified 2026-12-31); the enum is `one` / `future` / `all` |
+| bare series id with `apply_to: "one"` | 200 but a NO-OP — the occurrence is unnamed and nothing changes; re-list before believing it (verified 2026-12-31) |
+| `start_time` beside `recurrence_set` on create | `422 {"errors": {"start_time": ["must be blank"]}}`; renewal fields beside it: `422 {"errors": {"base": ["a chore cannot repeat on both a schedule and after completion"]}}` (verified 2026-12-31) |
+| `BYHOUR` in `recurrence_set` while `routine: false` | `422 {"errors": {"recurrence_set": ["BYHOUR not allowed for non-routine chores"]}}` (verified 2026-12-31) |
 | `status` literal `completed` | a chore's finished state is `complete`; the list-item spelling left a chore un-ticked with no error (integration docstrings, undated in source) |
 | `completed_on` derived from UTC | a late-evening tick is filed under tomorrow — accepted, wrong date (verified 2026-12-15) |
 | `instance_time` omitted on an HHMM occurrence | `422 instance_time can't be blank` (verified 2026-12, issue 18) — loud |
@@ -137,7 +182,9 @@ reply (captured June 2026).
   docstring undated in source; the clear verified 2026-12-15). Whether it
   refunds the points the completion earned is not recorded anywhere.
 - Delete answers 200 with an empty body, 404 on a gone id (verified
-  2026-12-15). An up-for-grabs chore is removed only through it.
+  2026-12-15; the sweep re-delete 2026-12-31). An up-for-grabs chore is
+  removed only through it. Scope is picked by the id form + `apply_to`
+  together — see the Delete semantics section.
 - The feed is NOT revalidated by the web app — do not cache (spec).
 
 ## Testing this domain
@@ -164,19 +211,14 @@ reply (captured June 2026).
   notes say the live API refused it with `422 {"errors":
   {"include_up_for_grabs": ["must be supported by API version"]}}` — an
   API-version gate the current header may satisfy.
-- `recurrence_set` type: spec string-or-null; the captured recurring payload
-  and the feed row both show an array. Probe: the same recurring create with a
-  string and with an array, read `recurring` back.
-- `updateChore` body: spec INFERRED flat; the June 2026 matrix says a JSON:API
-  wrapper. A capture of the web app editing a chore settles it.
-- DELETE on a recurring series: settled enough to act on — the June 2026
-  notes, the 2026-12-15 verification, and skylight_calendar#95 (a user's
-  live 2026-12-31 error, "you must have a valid value for apply_to")
-  all agree: recurring REQUIRES the body, and the no-body DELETE the
-  integration shipped answers 400 on a recurring chore (one-time chores
-  REJECT `apply_to`). Still unrecorded: what a DELETE addressed at a
-  composite occurrence id does, and whether `this`/`this_and_future`
-  behave as named (only `all` has been verified live so far).
+- `updateChore` body: the web app's own code (bundle-mined 2026-12-31) sends a
+  FLAT body — chore fields plus `apply_to`, `apply_to_profiles`,
+  `category_ids`, `after`, `before` — not the JSON:API wrapper the June 2026
+  matrix claimed; still not wire-verified.
+- `apply_to_profiles` values: bundle shows `'all'` or a profile id, sent only
+  for linked tasks; the server accepted its absence across the whole delete
+  matrix (2026-12-31). Whether it scopes linked-task deletes the way the
+  app's analytics strings suggest is not wire-verified.
 - `POST /chores`: spec says 422 Category is required; June 2026 saw it accept
   and silently ignore recurrence fields (200). Whether an un-tick refunds the
   points the completion earned; the failure when `instance_date` is sent on a

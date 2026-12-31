@@ -927,10 +927,19 @@ paths:
       tags: [chores]
       summary: Delete a chore outright — the only way to remove an up-for-grabs chore (no assignee, so no per-member list shows it)
       x-skylight-status: verified-live
-      x-skylight-verified: "2026-12-15; 2026-08-07 (pyskylight apply_to rules)"
+      x-skylight-verified: "2026-12-15; 2026-12-31 (full apply_to matrix, live probe, skylight_calendar#95)"
       x-skylight-notes:
-        - 'For a recurring chore, pass JSON body {"apply_to": "this" | "this_and_future" | "all"}.'
-        - For a one-time chore, omit apply_to (sending it answers 400 "one-time chores should not have a value for apply_to").
+        - 'The id form and the apply_to value TOGETHER pick the scope (all wire-verified 2026-12-31):'
+        - 'one-time chore: omit the body; sending apply_to answers 400 "one-time chores should not have a value for apply_to".'
+        - 'recurring + bare series id + {"apply_to": "all"} — the whole series goes.'
+        - 'recurring + bare series id + {"apply_to": "future"} — the whole series goes (anchor-and-future; the anchor is the series start).'
+        - 'recurring + bare series id + {"apply_to": "one"} — 200 but a NO-OP: the occurrence is unnamed, nothing changes (200 is not proof of effect).'
+        - 'recurring + composite occurrence id + {"apply_to": "one"} — ONLY that occurrence goes (the app''s "delete this occurrence").'
+        - 'recurring + composite occurrence id + {"apply_to": "future"} — that occurrence and every later one go.'
+        - 'recurring + composite occurrence id + {"apply_to": "all"} — the whole series goes.'
+        - 'The wire enum is one | future | all (bundle-mined ScheduledItemUpdateApplyTo maps This→"one", Future→"future", All→"all"); the earlier spec values this | this_and_future do not exist on the wire and answer 400 "you must have a valid value for apply_to".'
+        - 'Omitting the body on a recurring chore answers the same 400 (skylight_calendar#95).'
+        - 'apply_to_profiles ("all" or a profile id) is sent by the app only for linked tasks and is optional server-side — every matrix probe omitted it and succeeded (bundle-mined 2026-12-31).'
       requestBody:
         required: false
         content:
@@ -938,7 +947,10 @@ paths:
             schema:
               type: object
               properties:
-                apply_to: { type: string, enum: [this, this_and_future, all] }
+                apply_to: { type: string, enum: [one, future, all] }
+                apply_to_profiles:
+                  type: string
+                  description: "'all' or a profile id; the app sends it only for linked tasks (bundle-mined, not wire-verified)"
       responses:
         '200':
           description: Empty body
