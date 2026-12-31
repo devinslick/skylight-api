@@ -1897,6 +1897,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-08-07 (pyskylight live GET verification)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the reply is a JSON:API {data: {attributes: {...}}} \u2014 subscription_status, trial_days_remaining, profile (null on basic), agreed_to_marketing, phone, notification_preference, created_at, plus_billing_provider."
         - 'Returns a plain JSON object (or {"user": {...}}) rather than a JSON:API envelope.'
         - The display name lives in profile.name rather than a top-level name field.
       responses:
@@ -2022,6 +2023,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PUT {interval_weeks: <current>} answered 200 and echoed the profile (token included) unchanged."
         - Flat JSON body. Not live-tested in pyskylight.
       requestBody:
         required: true
@@ -2136,6 +2138,8 @@ paths:
         content:
           application/json:
             schema: { type: object, additionalProperties: true }
+      x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the current {disney_profile_pictures, disney_screensaver} answered 200, echo + re-read unchanged."
       responses:
         '200':
           description: Updated household config
@@ -2170,6 +2174,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the tab toggles live in attributes (home_tab, calendar_tab, lists_tab, tasks_tab, rewards_tab, meals_tab, recipes_tab, photos_tab, sleep_tab, notes_tab \u2014 all bool)."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -2184,6 +2189,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the current tab flags answered 200, echo unchanged."
         - Observed in the Skylight Android 2.37.0 bundle; request/response schema not yet live-verified.
       requestBody:
         required: true
@@ -2495,6 +2501,8 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PUT the exact current attributes answered 200 and echoed them unchanged."
+        - "Shape (2026-12-30, skylight-cli): attributes {early: bool, on_time: bool, early_minutes_before: null|int, sound_on: null|str}."
         - Flat PUT body.
       requestBody:
         required: true
@@ -2770,6 +2778,8 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the current object answered 200 with an empty data echo; the re-read was unchanged."
+        - "Shape (2026-12-30, skylight-cli): data {task_completed: {...}, task_due: {...}} \u2014 attribute objects directly on data, no attributes wrapper."
         - Flat PATCH body.
       requestBody:
         required: true
@@ -3061,6 +3071,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): data {nudge_reaction: {enabled: bool}}."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
         - Carries the Messages delivery-gate headers alongside other nudge routes.
       parameters:
@@ -3080,6 +3091,7 @@ paths:
       summary: Update notification settings for Messages (nudges) — INFERRED PATCH verb
       x-skylight-status: inferred
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the PATCH verb is real and the body carries nudge_reaction as a NESTED OBJECT ({\"nudge_reaction\": {\"enabled\": true}}) \u2014 a flat scalar answers 422 \"Nudge reaction is required.\". Echo + re-read unchanged (no-op proof)."
         - Path observed in Skylight Android 2.37.0; PATCH verb inferred from /task_notification_settings and not yet live-verified.
         - Carries the Messages delivery-gate headers alongside other nudge routes.
       parameters:
