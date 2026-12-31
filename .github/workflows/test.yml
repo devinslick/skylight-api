@@ -34,13 +34,6 @@ jobs:
         run: |
           python -m mypy skylight_api/
 
-      - name: Validate the wire spec and the conformance matrix
-        # openapi.yaml is the source of truth for the wire; the committed
-        # docs/conformance.md must match what the library's source performs.
-        run: |
-          openapi-spec-validator skills/skylight-api/references/openapi.yaml
-          python scripts/gen_conformance.py --check
-
   test:
     name: Test Python ${{ matrix.python-version }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

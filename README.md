@@ -7,13 +7,15 @@ caller can persist them.
 
 ## The Skylight clients
 
-Three clients of one wire. Its contract — an OpenAPI spec with per-operation
-provenance, per-domain digests and a conformance matrix across all three —
-lives with the Python SDK, and the other two are checked against it.
+Three clients of one wire. The canonical contract — an OpenAPI 3.1 spec with
+per-operation provenance, per-domain digests, and a conformance matrix across
+all three — lives in
+[skylight-community/skylight-openapi](https://github.com/skylight-community/skylight-openapi).
 
 | Repo | What it is | Status |
 |---|---|---|
-| **[skylight-community/skylight-api](https://github.com/skylight-community/skylight-api)** | The Python SDK (`pip install skylight_api`): aiohttp-native, typed, refuses locally where the wire fails silently — and the wire spec itself. | Beta, 0.x |
+| [skylight-community/skylight-openapi](https://github.com/skylight-community/skylight-openapi) | The wire contract: OpenAPI 3.1 spec, per-domain digests, and cross-client conformance matrix. | Maintained |
+| **[skylight-community/skylight-api](https://github.com/skylight-community/skylight-api)** | The Python SDK (`pip install skylight_api`): aiohttp-native, typed, refuses locally where the wire fails silently. | Beta, 0.x |
 | [skylight-community/skylight_calendar](https://github.com/skylight-community/skylight_calendar) | The Home Assistant integration (HACS): calendar events, chores, meals, lists, stars, Task Box, device settings and photo upload as entities and actions. | Maintained, 3.x |
 | [skylight-community/skylight-cli](https://github.com/skylight-community/skylight-cli) | The terminal client, written in Blood: a noun-verb surface at parity with the SDK, names instead of ids, tokens that renew silently, an agent skill embedded in the binary. | Pre-alpha, personal use |
 
@@ -164,19 +166,15 @@ source calendars, avatars, colors) accept `cacheable=True` behavior by
 default: a `304` replays the cached body. Chores and rewards are never
 cached — Skylight's validators don't reliably move when those records change.
 
-### Wire spec — this repo is the source of truth for the wire
+### Wire spec
 
-`skills/skylight-api/` holds the contract every Skylight client is checked
-against — this library, the `skylight_calendar` Home Assistant integration
-and `skylight-cli`: `references/openapi.yaml` (OpenAPI 3.1; every operation
-carries `x-skylight-status` — verified-live / captured / inferred / disputed —
-with the date and method of its probe), per-domain digests for what a schema
-cannot say, and the verbatim probe contract for Messages.
-`docs/conformance.md` is generated from the spec and each client's source
-(`scripts/gen_conformance.py`; CI fails when the library column drifts), and
-`tests/unit/test_spec_coverage.py` makes the spec executable — every request
-the library makes is a modelled operation. To record a newly probed fact or
-add an operation, read `skills/skylight-api/references/contributing.md`.
+The canonical wire contract lives in
+[skylight-community/skylight-openapi](https://github.com/skylight-community/skylight-openapi)
+(`openapi.yaml`, per-domain digests in `docs/`, and the cross-client
+conformance matrix). `tests/unit/test_spec_coverage.py` checks every request
+this library makes against a pinned revision of that spec (set
+`SKYLIGHT_SPEC_PATH` to test against a local checkout). To record a newly
+probed fact or add an operation, see `CONTRIBUTING.md` in `skylight-openapi`.
 
 ## Development
 
