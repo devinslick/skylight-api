@@ -905,10 +905,11 @@ paths:
       tags: [chores]
       summary: Partial edit of a chore's own fields (summary, start, description, renewal schedule, up_for_grabs) — flat PUT
       x-skylight-status: verified-live
-      x-skylight-verified: "2026-08-07 (pyskylight live write tests); 2026-08-08 (up_for_grabs + category_id null)"
+      x-skylight-verified: "2026-08-07 (pyskylight live write tests); 2026-08-08 (up_for_grabs + category_id null); 2026-12-31 (apply_to enum corrected + body fields bundle-mined, skylight_calendar#95)"
       x-skylight-notes:
         - Cannot change completion — that is the completions sub-resource.
-        - Accepts optional apply_to ("this", "this_and_future", "all") for recurring chores.
+        - Accepts optional apply_to ("one" | "future" | "all") for recurring chores — the same wire enum and id-form scoping rules as deleteChore; the earlier "this"/"this_and_future" values do not exist on the wire (wire-verified 2026-12-31, skylight_calendar#95).
+        - The web app's PUT body (bundle-mined 2026-12-31) also carries apply_to_profiles, category_ids, after and before alongside the chore fields; not wire-verified.
         - 'To make a chore up for grabs, send {"up_for_grabs": true, "category_id": null} together; {"up_for_grabs": true} alone answers 200 and changes nothing.'
       requestBody:
         required: true
@@ -2714,6 +2715,7 @@ paths:
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
         - 'Observed in the Skylight Android 2.37.0 bundle; sends {"ids": [...]}.'
+        - 'The web app (bundle-mined 2026-12-31) issues the SAME path with the DELETE verb and a JSON body {"ids": [...]}; neither verb is wire-verified by a probe yet.'
       requestBody:
         required: true
         content:
@@ -3740,9 +3742,10 @@ components:
     ChorePatch:
       type: object
       additionalProperties: true
-      description: Flat PUT body — summary, start, description, renewal schedule, apply_to, up_for_grabs + category_id null. Completion is not editable here.
+      description: Flat PUT body — summary, start, description, renewal schedule, apply_to, up_for_grabs + category_id null. Completion is not editable here. The app's body (bundle-mined 2026-12-31) also carries apply_to_profiles, category_ids, after and before.
       properties:
-        apply_to: { type: string, enum: [this, this_and_future, all] }
+        apply_to: { type: string, enum: [one, future, all], description: Which occurrences of a recurring chore the edit applies to; the same enum as deleteChore (wire-verified 2026-12-31) }
+        apply_to_profiles: { type: string, description: "'all' or a profile id; the app sends it only for linked tasks (bundle-mined, not wire-verified)" }
         up_for_grabs: { type: boolean }
         category_id:
           oneOf:
