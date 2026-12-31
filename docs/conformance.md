@@ -7,16 +7,16 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `7178dc6` · integration @ `4ccb57d` · cli @ `a12dd8a`
+library @ `c99ade4` · integration @ `4ccb57d` · cli @ `bdaf741`
 
 ## Summary
 
 - spec operations: 142
-- performed by the library: 63; by the integration: 58; by skylight-cli: 103
+- performed by the library: 63; by the integration: 58; by skylight-cli: 107
 
-Operations no client performs yet: `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/messages/{}/comments/{}`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/messages/{}/comments`, `GET /api/frames/{}/messages/{}/likes`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/comments`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/user`
+Operations no client performs yet: `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/user`
 
-Client operations the spec does not model (must be empty): none
+Client operations the spec does not model (must be empty): `DELETE /api/frames/{}/messages/{}/likes (cli)`, `POST /api/frames/{}/messages/{}/likes (cli)`
 
 ## Matrix
 
@@ -110,15 +110,15 @@ Client operations the spec does not model (must be empty): none
 | PUT `/api/frames/{}/meals/sittings/{}/instances/{}` | `updateMealSitting` | verified-live | — | — | ✓ `meals.blood` |
 | GET `/api/frames/{}/messages` | `listPhotos` | verified-live | ✓ `get_photos` | ✓ `get_messages` | ✓ `devices.blood` |
 | GET `/api/frames/{}/messages/all_ids` | `listPhotoIds` | verified-live | — | — | ✓ `devices.blood` |
-| POST `/api/frames/{}/messages/destroy_multiple` | `bulkDeletePhotos` | captured | — | — | — |
+| POST `/api/frames/{}/messages/destroy_multiple` | `bulkDeletePhotos` | disputed | — | — | — |
 | DELETE `/api/frames/{}/messages/{}` | `deletePhoto` | verified-live | ✓ `delete_photo` | ✓ `delete_message` | ✓ `devices.blood` |
 | GET `/api/frames/{}/messages/{}` | `getPhoto` | verified-live | ✓ `get_photo` | ✓ `get_message` | ✓ `devices.blood` |
 | PUT `/api/frames/{}/messages/{}/caption` | `updatePhotoCaption` | verified-live | — | — | ✓ `devices.blood` |
-| GET `/api/frames/{}/messages/{}/comments` | `listPhotoComments` | captured | — | — | — |
-| POST `/api/frames/{}/messages/{}/comments` | `createPhotoComment` | captured | — | — | — |
-| DELETE `/api/frames/{}/messages/{}/comments/{}` | `deletePhotoComment` | captured | — | — | — |
+| GET `/api/frames/{}/messages/{}/comments` | `listPhotoComments` | captured | — | — | ✓ `devices.blood` |
+| POST `/api/frames/{}/messages/{}/comments` | `createPhotoComment` | captured | — | — | ✓ `devices.blood` |
+| DELETE `/api/frames/{}/messages/{}/comments/{}` | `deletePhotoComment` | captured | — | — | ✓ `devices.blood` |
 | POST `/api/frames/{}/messages/{}/copy_to_frames` | `copyPhotoToFrames` | disputed | — | — | — |
-| GET `/api/frames/{}/messages/{}/likes` | `listPhotoLikes` | captured | — | — | — |
+| GET `/api/frames/{}/messages/{}/likes` | `listPhotoLikes` | captured | — | — | ✓ `devices.blood` |
 | GET `/api/frames/{}/nudge_deliveries` | `listMessageDeliveries` | verified-live | ✓ `get_message_deliveries` | — | ✓ `main.blood`, `messages.blood` |
 | GET `/api/frames/{}/nudge_notification_settings` | `getMessageNotificationSettings` | captured | — | — | ✓ `settings.blood` |
 | PATCH `/api/frames/{}/nudge_notification_settings` | `updateMessageNotificationSettings` | inferred | — | — | ✓ `settings.blood` |
@@ -158,9 +158,9 @@ Client operations the spec does not model (must be empty): none
 | PUT `/api/reminder_profile` | `updateReminderProfile` | captured | — | — | ✓ `settings.blood` |
 | GET `/api/user` | `getUser` | verified-live | — | — | ✓ `settings.blood` |
 | PUT `/api/user` | `updateUser` | captured | — | — | — |
-| PATCH `/api/user/klaviyo_toggler` | `setMarketingEmails` | captured | — | — | — |
+| PATCH `/api/user/klaviyo_toggler` | `setMarketingEmails` | disputed | — | — | — |
 | PATCH `/api/user/profile` | `updateUserProfile` | captured | — | — | — |
-| PATCH `/api/user/push_toggler` | `setPushNotifications` | captured | — | — | — |
+| PATCH `/api/user/push_toggler` | `setPushNotifications` | disputed | — | — | — |
 | GET `/oauth/authorize` | `oauthAuthorize` | verified-live | ✓ `password_login` | ✓ `password_login` | ✓ `signin.blood` |
 | POST `/oauth/revoke` | `oauthRevoke` | captured | — | — | — |
 | POST `/oauth/token` | `oauthToken` | verified-live | ✓ `_refresh_access_token`, `exchange_authorization_code`, `exchange_refresh_token` | ✓ `_refresh_access_token`, `exchange_authorization_code` | ✓ `signin.blood` |

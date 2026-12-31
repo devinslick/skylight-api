@@ -300,6 +300,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested to avoid unpairing hardware)"
       x-skylight-notes:
+        - "No probe: the only devices are the family's real displays \u2014 a delete probe is destructive and cannot be net-zero. Stays captured."
         - Removes the physical device from the frame; not live-tested in pyskylight because it is destructive.
       responses:
         '200':
@@ -366,6 +367,7 @@ paths:
       x-skylight-status: verified-live
       x-skylight-verified: "2026-08-08 (pyskylight probed on 15-CAL-2.0: 422 Device must be a buddy device)"
       x-skylight-notes:
+        - "GATE 2026-12-30 (skylight-cli): alarms are buddy-device-only \u2014 POST on a calendar display answers 422 \"Device must be a buddy device\". Unprobed further: the family owns no buddy."
         - On a non-Buddy device (role != "buddy"), returns 422 "Device must be a buddy device" for any body without validating fields.
         - App defaultAlarmAttributes carries time ("08:30"), hour, minute, enabled, volume, sound ("marimba"), label, snoozable, rrule, and fires_on.
       requestBody:
@@ -1174,6 +1176,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-06"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli no-op probe): PATCH the exact current {label, color, position} answered 200 and echoed unchanged."
         - Wire-proven PATCH during the June 2026 exploration of the web app (enabled false). None of the three clients implements it. GET attributes carry label, position, color, icon and enabled.
       requestBody:
         required: true
@@ -1958,9 +1961,10 @@ paths:
       operationId: setPushNotifications
       tags: [user]
       summary: Enable or disable push notifications for the signed-in user
-      x-skylight-status: captured
-      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-5 probe): PUT /api/user/push_notifications {enabled} answers a routing 404 Not Found. The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - Flat JSON body with enabled boolean. Not live-tested in pyskylight.
       requestBody:
         required: true
@@ -1983,9 +1987,10 @@ paths:
       operationId: setMarketingEmails
       tags: [user]
       summary: Enable or disable marketing emails for the signed-in user
-      x-skylight-status: captured
-      x-skylight-verified: "2026-08 (pyskylight app notes; not live-tested)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-5 probe): PUT /api/user/marketing_emails {enabled} answers a routing 404 Not Found. The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - Flat JSON body with enabled boolean. Not live-tested in pyskylight.
       requestBody:
         required: true
@@ -2228,6 +2233,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "GATE 2026-12-30 (skylight-cli): sleep blocks are buddy-device-only (422 \"Device must be a buddy device\") and the body carries kind/start_time/rrule (422 without). Unprobed further: the family owns no buddy. listSleepScheduleBlocks itself verified (200 {data: []})."
         - Buddy Ok-to-Wake feature; request/response schema not yet live-verified.
       requestBody:
         required: true
@@ -2331,6 +2337,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): {data: [emails...]}."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -2596,6 +2603,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): the body is {item_ids: [..], section: \"done\"} \u2014 PLURAL item_ids (the captured ids note was wrong; the singular answers 422 \"Item ids is required.\"). The sections read back done; the probe list deleted in the same breath."
         - Flat PUT body with ids (array of string item ids) and section name.
       requestBody:
         required: true
@@ -2626,6 +2634,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-08 (pyskylight app notes)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): POST {position: {before: <neighbour id>}} answered 200 with the list echo; verified with a probe list deleted in the same breath."
         - Flat POST body with positioning fields.
       requestBody:
         required: true
@@ -2714,6 +2723,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "Shape 2026-12-30 (skylight-cli): the route REQUIRES the after/before window query params (a bare id answers 422 \"After can't be blank\"/\"Before can't be blank\"); with a window, an unknown id answers 404."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -2908,9 +2918,10 @@ paths:
       operationId: bulkDeletePhotos
       tags: [photos]
       summary: Delete multiple photos/messages at once (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-5 probe): POST /messages/destroy_multiple {ids: [..]} answers a routing 404 Not Found on a VERIFIED-ADDRESSABLE photo (the singular deletePhoto works). The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - 'Observed in the Skylight Android 2.37.0 bundle; sends {"ids": [...]}.'
       requestBody:
         required: true
