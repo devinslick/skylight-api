@@ -2961,9 +2961,10 @@ paths:
       operationId: copyPhotoToFrames
       tags: [photos]
       summary: Copy a photo/message to other frames (observed in Skylight Android 2.37.0)
-      x-skylight-status: captured
-      x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
+      x-skylight-status: disputed
+      x-skylight-verified: "2026-12-30"
       x-skylight-notes:
+        - "DISPUTED 2026-12-30 (skylight-cli wave-4 probe): POST /messages/{id}/copy_to_frames {frame_ids: [own frame]} answers a routing 404 Not Found. The Android-bundle observation stands as the other claim. Settle via a newer app version or bundle re-grep."
         - 'Observed in the Skylight Android 2.37.0 bundle; sends {"frame_ids": [...]}.'
       requestBody:
         required: true
@@ -2992,6 +2993,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): {data: [], meta: {current_page, num_pages}} on a photo with no comments."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -3006,6 +3008,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli net-zero probe): POST {body} answered 200 with the comment echo {data: {id, type: comment, attributes: {body, created_at, ...}}}; the comment deleted 200 in the same breath."
         - Observed in the Skylight Android 2.37.0 bundle; flat body with body string.
       requestBody:
         required: true
@@ -3036,6 +3039,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): the probe comment's DELETE answered 200."
         - Observed in the Skylight Android 2.37.0 bundle; not yet live-verified.
       responses:
         '200':
@@ -3053,6 +3057,7 @@ paths:
       x-skylight-status: captured
       x-skylight-verified: "2026-12-29 (observed in Skylight Android 2.37.0; unverified)"
       x-skylight-notes:
+        - "VERIFIED-LIVE 2026-12-30 (skylight-cli): {data: null} when the photo has no likes (null, not an array)."
         - Observed in the Skylight Android 2.37.0 bundle; response schema not yet live-verified.
       responses:
         '200':
@@ -3912,7 +3917,7 @@ components:
         data:
           type: object
           properties:
-            message_ids: { type: array, items: { $ref: '#/components/schemas/Id' } }
+            message_ids: { type: array, items: { type: [string, integer] }, description: "Live 2026-12-30 the ids arrive as JSON numbers; the CLI accepts both" }
 
     # ── messages (wire nudges) ────────────────────────────────────────────
     MessageCreate:

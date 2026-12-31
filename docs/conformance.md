@@ -7,14 +7,14 @@ drifts; the integration and cli columns need their checkouts on disk and are
 stamped with the commit they were read at (`—` = that client does not perform
 the operation).
 
-library @ `7c37069` · integration @ `4ccb57d` · cli @ `04c1a35`
+library @ `7178dc6` · integration @ `4ccb57d` · cli @ `a12dd8a`
 
 ## Summary
 
 - spec operations: 142
-- performed by the library: 63; by the integration: 58; by skylight-cli: 86
+- performed by the library: 63; by the integration: 58; by skylight-cli: 103
 
-Operations no client performs yet: `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/messages/{}/comments/{}`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/calendar`, `GET /api/frames/photo`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/devices/{}/device_config`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/event_notification_settings`, `GET /api/frames/{}/household_config`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/messages/{}/comments`, `GET /api/frames/{}/messages/{}/likes`, `GET /api/frames/{}/nudge_notification_settings`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/frames/{}/task_notification_settings`, `GET /api/plus_access`, `GET /api/reminder_profile`, `GET /api/user`, `PATCH /api/frames/{}/devices/{}/device_config`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/household_config`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/nudge_notification_settings`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/frames/{}/task_notification_settings`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/comments`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/event_notification_settings`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/reminder_profile`, `PUT /api/user`
+Operations no client performs yet: `DELETE /api/frames/{}/devices/{}`, `DELETE /api/frames/{}/devices/{}/alarms/{}`, `DELETE /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `DELETE /api/frames/{}/lists/{}/list_items/bulk_destroy`, `DELETE /api/frames/{}/messages/{}/comments/{}`, `DELETE /api/frames/{}/source_calendars/{}`, `GET /api/activities`, `GET /api/frames/{}/calendar_events/recent_invited_emails`, `GET /api/frames/{}/devices/{}/sleep_schedule_blocks`, `GET /api/frames/{}/linked_task_groups/{}`, `GET /api/frames/{}/messages/{}/comments`, `GET /api/frames/{}/messages/{}/likes`, `GET /api/frames/{}/source_calendar_categorizations`, `GET /api/frames/{}/source_calendars/{}`, `GET /api/plus_access`, `PATCH /api/frames/{}/devices/{}/sleep_schedule_blocks/{}`, `PATCH /api/frames/{}/meals/categories/{}`, `PATCH /api/frames/{}/task_box/items/{}`, `PATCH /api/user/klaviyo_toggler`, `PATCH /api/user/profile`, `PATCH /api/user/push_toggler`, `POST /api/frames/{}/chores`, `POST /api/frames/{}/chores/destroy_multiple`, `POST /api/frames/{}/lists/{}/list_items/{}/move`, `POST /api/frames/{}/messages/destroy_multiple`, `POST /api/frames/{}/messages/{}/comments`, `POST /api/frames/{}/messages/{}/copy_to_frames`, `POST /api/frames/{}/source_calendars/set_default_for_new_events`, `POST /api/frames/{}/webcal_accounts`, `POST /oauth/revoke`, `PUT /api/frames/{}`, `PUT /api/frames/{}/devices/{}`, `PUT /api/frames/{}/lists/{}/list_items/bulk_update_section`, `PUT /api/frames/{}/source_calendars/{}`, `PUT /api/user`
 
 Client operations the spec does not model (must be empty): none
 
@@ -26,8 +26,8 @@ Client operations the spec does not model (must be empty): none
 | GET `/api/avatars` | `listAvatars` | verified-live | ✓ `get_avatars` | ✓ `get_avatars` | ✓ `devices.blood` |
 | GET `/api/colors` | `listColors` | verified-live | ✓ `get_colors` | ✓ `get_colors` | ✓ `devices.blood` |
 | GET `/api/frames` | `listFrames` | verified-live | ✓ `get_frames` | ✓ `get_frames` | ✓ `frames.blood` |
-| GET `/api/frames/calendar` | `listCalendarFrames` | verified-live | — | — | — |
-| GET `/api/frames/photo` | `listPhotoFrames` | verified-live | — | — | — |
+| GET `/api/frames/calendar` | `listCalendarFrames` | verified-live | — | — | ✓ `settings.blood` |
+| GET `/api/frames/photo` | `listPhotoFrames` | verified-live | — | — | ✓ `settings.blood` |
 | GET `/api/frames/{}` | `getFrame` | verified-live | ✓ `get_frame` | ✓ `get_frame` | ✓ `frames.blood` |
 | PUT `/api/frames/{}` | `updateFrame` | verified-live | — | — | — |
 | GET `/api/frames/{}/albums` | `listAlbums` | verified-live | ✓ `get_albums` | ✓ `get_albums` | ✓ `devices.blood` |
@@ -69,18 +69,18 @@ Client operations the spec does not model (must be empty): none
 | POST `/api/frames/{}/devices/{}/alarms` | `createAlarm` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
 | DELETE `/api/frames/{}/devices/{}/alarms/{}` | `deleteAlarm` | captured | — | — | — |
 | PATCH `/api/frames/{}/devices/{}/alarms/{}` | `updateAlarm` | verified-live | ✓ `patch_alarm` | ✓ `patch_alarm` | ✓ `devices.blood` |
-| GET `/api/frames/{}/devices/{}/device_config` | `getDeviceConfig` | captured | — | — | — |
-| PATCH `/api/frames/{}/devices/{}/device_config` | `updateDeviceConfig` | captured | — | — | — |
+| GET `/api/frames/{}/devices/{}/device_config` | `getDeviceConfig` | captured | — | — | ✓ `settings.blood` |
+| PATCH `/api/frames/{}/devices/{}/device_config` | `updateDeviceConfig` | captured | — | — | ✓ `settings.blood` |
 | POST `/api/frames/{}/devices/{}/end_sleep` | `endSleep` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
 | GET `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `listSleepScheduleBlocks` | captured | — | — | — |
 | POST `/api/frames/{}/devices/{}/sleep_schedule_blocks` | `createSleepScheduleBlock` | captured | ✓ (action route) | ✓ (action route) | ✓ (action route) |
 | DELETE `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `deleteSleepScheduleBlock` | captured | — | — | — |
 | PATCH `/api/frames/{}/devices/{}/sleep_schedule_blocks/{}` | `updateSleepScheduleBlock` | captured | — | — | — |
 | POST `/api/frames/{}/devices/{}/start_sleep` | `startSleep` | verified-live | ✓ (action route) | ✓ (action route) | ✓ (action route) |
-| GET `/api/frames/{}/event_notification_settings` | `getEventNotificationSettings` | verified-live | — | — | — |
-| PUT `/api/frames/{}/event_notification_settings` | `updateEventNotificationSettings` | captured | — | — | — |
-| GET `/api/frames/{}/household_config` | `getHouseholdConfig` | verified-live | — | — | — |
-| PATCH `/api/frames/{}/household_config` | `updateHouseholdConfig` | verified-live | — | — | — |
+| GET `/api/frames/{}/event_notification_settings` | `getEventNotificationSettings` | verified-live | — | — | ✓ `settings.blood` |
+| PUT `/api/frames/{}/event_notification_settings` | `updateEventNotificationSettings` | captured | — | — | ✓ `settings.blood` |
+| GET `/api/frames/{}/household_config` | `getHouseholdConfig` | verified-live | — | — | ✓ `settings.blood` |
+| PATCH `/api/frames/{}/household_config` | `updateHouseholdConfig` | verified-live | — | — | ✓ `settings.blood` |
 | GET `/api/frames/{}/linked_task_groups/{}` | `getLinkedTaskGroup` | captured | — | — | — |
 | GET `/api/frames/{}/lists` | `listLists` | verified-live | ✓ `get_lists` | ✓ `get_lists` | ✓ `lists.blood` |
 | POST `/api/frames/{}/lists` | `createList` | verified-live | ✓ `create_list` | ✓ `create_list` | ✓ `lists.blood` |
@@ -117,11 +117,11 @@ Client operations the spec does not model (must be empty): none
 | GET `/api/frames/{}/messages/{}/comments` | `listPhotoComments` | captured | — | — | — |
 | POST `/api/frames/{}/messages/{}/comments` | `createPhotoComment` | captured | — | — | — |
 | DELETE `/api/frames/{}/messages/{}/comments/{}` | `deletePhotoComment` | captured | — | — | — |
-| POST `/api/frames/{}/messages/{}/copy_to_frames` | `copyPhotoToFrames` | captured | — | — | — |
+| POST `/api/frames/{}/messages/{}/copy_to_frames` | `copyPhotoToFrames` | disputed | — | — | — |
 | GET `/api/frames/{}/messages/{}/likes` | `listPhotoLikes` | captured | — | — | — |
 | GET `/api/frames/{}/nudge_deliveries` | `listMessageDeliveries` | verified-live | ✓ `get_message_deliveries` | — | ✓ `main.blood`, `messages.blood` |
-| GET `/api/frames/{}/nudge_notification_settings` | `getMessageNotificationSettings` | captured | — | — | — |
-| PATCH `/api/frames/{}/nudge_notification_settings` | `updateMessageNotificationSettings` | inferred | — | — | — |
+| GET `/api/frames/{}/nudge_notification_settings` | `getMessageNotificationSettings` | captured | — | — | ✓ `settings.blood` |
+| PATCH `/api/frames/{}/nudge_notification_settings` | `updateMessageNotificationSettings` | inferred | — | — | ✓ `settings.blood` |
 | GET `/api/frames/{}/nudges` | `listMessages` | verified-live | ✓ `get_messages` | — | ✓ `main.blood`, `messages.blood` |
 | POST `/api/frames/{}/nudges` | `createMessage` | verified-live | ✓ `create_message` | — | ✓ `messages.blood` |
 | DELETE `/api/frames/{}/nudges/{}` | `deleteMessage` | verified-live | ✓ `delete_message` | — | ✓ `messages.blood` |
@@ -147,16 +147,16 @@ Client operations the spec does not model (must be empty): none
 | DELETE `/api/frames/{}/task_box/items/{}` | `deleteTaskBoxItem` | verified-live | — | — | ✓ `rewards.blood` |
 | PATCH `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItemPatch` | verified-live | — | — | — |
 | PUT `/api/frames/{}/task_box/items/{}` | `updateTaskBoxItem` | verified-live | — | — | ✓ `rewards.blood` |
-| GET `/api/frames/{}/task_notification_settings` | `getTaskNotificationSettings` | verified-live | — | — | — |
-| PATCH `/api/frames/{}/task_notification_settings` | `updateTaskNotificationSettings` | captured | — | — | — |
+| GET `/api/frames/{}/task_notification_settings` | `getTaskNotificationSettings` | verified-live | — | — | ✓ `settings.blood` |
+| PATCH `/api/frames/{}/task_notification_settings` | `updateTaskNotificationSettings` | captured | — | — | ✓ `settings.blood` |
 | GET `/api/frames/{}/users` | `listFrameUsers` | verified-live | — | — | ✓ `frames.blood` |
 | POST `/api/frames/{}/webcal_accounts` | `addWebcalAccount` | captured | — | — | — |
-| GET `/api/messages/cloud_upload_credentials` | `getCloudUploadCredentials` | verified-live | ✓ `get_cloud_upload_credentials` | ✓ `get_cloud_upload_credentials` | — |
-| POST `/api/messages/uploads` | `notifyMediaUpload` | verified-live | ✓ `notify_media_upload` | ✓ `notify_media_upload` | — |
+| GET `/api/messages/cloud_upload_credentials` | `getCloudUploadCredentials` | verified-live | ✓ `get_cloud_upload_credentials` | ✓ `get_cloud_upload_credentials` | ✓ `upload.blood` |
+| POST `/api/messages/uploads` | `notifyMediaUpload` | verified-live | ✓ `notify_media_upload` | ✓ `notify_media_upload` | ✓ `upload.blood` |
 | GET `/api/plus_access` | `getPlusAccess` | verified-live | — | — | — |
-| GET `/api/reminder_profile` | `getReminderProfile` | verified-live | — | — | — |
-| PUT `/api/reminder_profile` | `updateReminderProfile` | captured | — | — | — |
-| GET `/api/user` | `getUser` | verified-live | — | — | — |
+| GET `/api/reminder_profile` | `getReminderProfile` | verified-live | — | — | ✓ `settings.blood` |
+| PUT `/api/reminder_profile` | `updateReminderProfile` | captured | — | — | ✓ `settings.blood` |
+| GET `/api/user` | `getUser` | verified-live | — | — | ✓ `settings.blood` |
 | PUT `/api/user` | `updateUser` | captured | — | — | — |
 | PATCH `/api/user/klaviyo_toggler` | `setMarketingEmails` | captured | — | — | — |
 | PATCH `/api/user/profile` | `updateUserProfile` | captured | — | — | — |
