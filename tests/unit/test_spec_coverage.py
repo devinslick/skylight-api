@@ -175,13 +175,23 @@ def _python_operations(source: str) -> dict[tuple[str, str], set[str]]:
     return out
 
 
+_VARIABLE_EXPANSIONS: dict[tuple[str, str], frozenset[tuple[str, str]]] = {
+    ("post", "/api/frames/{}/devices/{}/{}"): frozenset(
+        {
+            ("post", "/api/frames/{}/devices/{}/start_sleep"),
+            ("post", "/api/frames/{}/devices/{}/end_sleep"),
+        }
+    ),
+}
+
+
 def _modelled(client_key: tuple[str, str], spec: Iterable[tuple[str, str]]) -> bool:
-    """Return True if client_key is in spec or expands to concrete spec routes."""
-    if client_key in spec:
+    """Return True if client_key is in spec or all of its known expansions are."""
+    spec_set = spec if isinstance(spec, (set, frozenset)) else set(spec)
+    if client_key in spec_set:
         return True
-    verb, tpl = client_key
-    prefix = tpl.rsplit("/", 1)[0] + "/"
-    return tpl.endswith("/{}") and any(v == verb and p.startswith(prefix) for v, p in spec)
+    expanded = _VARIABLE_EXPANSIONS.get(client_key)
+    return expanded is not None and expanded <= spec_set
 
 
 @pytest.fixture(scope="module")
@@ -250,3 +260,25 @@ def test_every_public_api_method_makes_a_modelled_request(
     public -= {"upload_media"}
     missing = sorted(public - owners)
     assert missing == [], missing
+
+
+def test_modelled_restricts_device_action_template_to_sleep_routes() -> None:
+    action_key = ("post", "/api/frames/{}/devices/{}/{}")
+    start_sleep = ("post", "/api/frames/{}/devices/{}/start_sleep")
+    end_sleep = ("post", "/api/frames/{}/devices/{}/end_sleep")
+    create_alarm = ("post", "/api/frames/{}/devices/{}/alarms")
+    create_block = ("post", "/api/frames/{}/devices/{}/sleep_schedule_blocks")
+
+    assert _modelled(action_key, {start_sleep, end_sleep})
+    assert _modelled(action_key, iter((start_sleep, end_sleep)))
+    assert not _modelled(action_key, {start_sleep})
+    assert not _modelled(action_key, {end_sleep})
+    assert not _modelled(action_key, {create_alarm, create_block})
+    assert not _modelled(
+        ("post", "/api/frames/{}/devices/{}/unknown_action"), {start_sleep, end_sleep}
+    )
+    assert not _modelled(("post", "/api/frames/{}/devices/{}/foo/{}"), {create_alarm})
+    assert not _modelled(("post", "/api/frames/{}/other/{}"), {("post", "/api/frames/{}/other/x")})
+    assert not _modelled(("get", "/api/frames/{}/devices/{}/{}"), {start_sleep, end_sleep})
+    assert _modelled(create_alarm, {create_alarm})
+    assert not _modelled(create_alarm, {start_sleep, end_sleep})
